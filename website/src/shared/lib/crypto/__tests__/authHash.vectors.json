@@ -1,0 +1,48 @@
+{
+  "description": "Known-answer vectors for deriveAuthHash: Argon2id v1.3 (crypto_pwhash, ALG_ARGON2ID13) over NFKC-normalised UTF-8, then crypto_kdf_derive_from_key(32, 1, \"mmauth01\", stretched); authHash is base64url without padding. Generated once with libsodium-wrappers-sumo 0.8.4; do not regenerate.",
+  "kdf": {
+    "alg": "argon2id13",
+    "mKiB": 65536,
+    "t": 3,
+    "p": 1
+  },
+  "saltHex": "a3f1c07e5b9d2e4861f0c3b7d95e2a14",
+  "cases": [
+    {
+      "name": "ascii",
+      "password": "correct horse battery staple",
+      "stretchedHex": "178b52188662d4ff31466dcbd948b06eb5e382aba65d3185770e8ab794889da8",
+      "authHash": "VMYrDeDbawHNfN0_f5rCDfz0NB835i73-pE9rGd0zi4"
+    },
+    {
+      "name": "accented",
+      "password": "P\u00e4ssw\u00f6rd \u00e9t\u00e9 \u00c5ngstr\u00f6m \u00f1",
+      "stretchedHex": "6432b04dff8641baae6807fbca7b787ea543f97ac20181766f1b1323c5df65b6",
+      "authHash": "9kOkkBalN9FwheKd1DIb4d1ZZiEIUp5E6zjkr3N5MMU"
+    },
+    {
+      "name": "cjk",
+      "password": "\u6211\u7684\u5bc6\u7801 \u30d1\u30b9\u30ef\u30fc\u30c9 \ube44\ubc00\ubc88\ud638",
+      "stretchedHex": "f6c692350426651b11dc68c8458cb582a6420ceac5d4795fef48b0b172e741c2",
+      "authHash": "pnvgt-M_zneeTy20Ce692XCNlOITI7PJUDQXCSLkbSc"
+    },
+    {
+      "name": "emoji",
+      "password": "\ud83d\udd10 vault \ud83e\udd8a \ud83d\udc69\u200d\ud83d\udcbb!",
+      "stretchedHex": "cd95fcb4a038bc2e25299ef135785eed0a383c8e27e98be25ad7266b16662be1",
+      "authHash": "CrynQ4HIKNR7OuT6SXvaskUokfRwun87n8iLZn4c5tI"
+    },
+    {
+      "name": "nfkc-pair-decomposed",
+      "password": "Cafe\u0301 \ufb01le \u2460 \uff2d\uff45\uff4d\uff4f",
+      "stretchedHex": "f8282fdb03c4385e2727a81f896d5b0fe3e28ea393646dc48ab471a56c4ef5a4",
+      "authHash": "_oEoqrNdhpZ1B9YMqUxPCyb9a_6lefr5jNhxqJRq3DQ"
+    },
+    {
+      "name": "nfkc-pair-plain",
+      "password": "Caf\u00e9 file 1 Memo",
+      "stretchedHex": "f8282fdb03c4385e2727a81f896d5b0fe3e28ea393646dc48ab471a56c4ef5a4",
+      "authHash": "_oEoqrNdhpZ1B9YMqUxPCyb9a_6lefr5jNhxqJRq3DQ"
+    }
+  ]
+}

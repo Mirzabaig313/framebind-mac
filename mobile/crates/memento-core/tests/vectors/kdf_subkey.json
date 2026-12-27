@@ -1,0 +1,87 @@
+{
+  "description": "crypto_kdf_derive_from_key(outLen, subkeyId, context, key) (formats §1.3 step 4): keyed BLAKE2b over an empty message with outlen in the parameter block, salt = LE64(subkeyId) ‖ 0^8 (saltHex), personal = context ‖ 0^8 (personalHex).",
+  "generator": "libsodium-wrappers 0.8.4",
+  "cases": [
+    {
+      "keyHex": "3320819d52ba9313966dc7777f69fe28043ef65b35ca602714e09b9d74667345",
+      "subkeyId": 0,
+      "context": "mmauth01",
+      "outLen": 32,
+      "saltHex": "00000000000000000000000000000000",
+      "personalHex": "6d6d6175746830310000000000000000",
+      "outputHex": "9d9c58038867a7311aa38eae9bea421898aab7504ce078e16a225cfbbf94d66f"
+    },
+    {
+      "keyHex": "3320819d52ba9313966dc7777f69fe28043ef65b35ca602714e09b9d74667345",
+      "subkeyId": 1,
+      "context": "mmauth01",
+      "outLen": 32,
+      "saltHex": "01000000000000000000000000000000",
+      "personalHex": "6d6d6175746830310000000000000000",
+      "outputHex": "6204f9a8f6f0c563728564729d21f2adc2bbf404ed45bec32bbc92a1ae7a613a"
+    },
+    {
+      "keyHex": "3320819d52ba9313966dc7777f69fe28043ef65b35ca602714e09b9d74667345",
+      "subkeyId": 2,
+      "context": "mmauth01",
+      "outLen": 32,
+      "saltHex": "02000000000000000000000000000000",
+      "personalHex": "6d6d6175746830310000000000000000",
+      "outputHex": "ec6aa53577e42222a28255641894c7ca00ab9282ebbf28e2f8ec4257546bb856"
+    },
+    {
+      "keyHex": "3320819d52ba9313966dc7777f69fe28043ef65b35ca602714e09b9d74667345",
+      "subkeyId": 255,
+      "context": "mmauth01",
+      "outLen": 32,
+      "saltHex": "ff000000000000000000000000000000",
+      "personalHex": "6d6d6175746830310000000000000000",
+      "outputHex": "30238d59e55e89c282a1a21539175f376dd7ce09f7feff2f42e23554ef8b0eb0"
+    },
+    {
+      "keyHex": "3320819d52ba9313966dc7777f69fe28043ef65b35ca602714e09b9d74667345",
+      "subkeyId": 256,
+      "context": "mmauth01",
+      "outLen": 32,
+      "saltHex": "00010000000000000000000000000000",
+      "personalHex": "6d6d6175746830310000000000000000",
+      "outputHex": "07498db2a7fd5655718b62b32ca75e4722101cb6345b96284d60bbb7b9760e68"
+    },
+    {
+      "keyHex": "3320819d52ba9313966dc7777f69fe28043ef65b35ca602714e09b9d74667345",
+      "subkeyId": 2147483647,
+      "context": "mmauth01",
+      "outLen": 32,
+      "saltHex": "ffffff7f000000000000000000000000",
+      "personalHex": "6d6d6175746830310000000000000000",
+      "outputHex": "f0c4998585a841e1f3482913ff6a1ac485c1ebe8007c27646a8386a1341ac905"
+    },
+    {
+      "keyHex": "3320819d52ba9313966dc7777f69fe28043ef65b35ca602714e09b9d74667345",
+      "subkeyId": 2147483648,
+      "context": "mmauth01",
+      "outLen": 32,
+      "saltHex": "00000080000000000000000000000000",
+      "personalHex": "6d6d6175746830310000000000000000",
+      "outputHex": "43b185d4b34c6bf7dedfa35c5600a338058578c75291cd663fb473c31f348454"
+    },
+    {
+      "keyHex": "3320819d52ba9313966dc7777f69fe28043ef65b35ca602714e09b9d74667345",
+      "subkeyId": 4294967301,
+      "context": "mmauth01",
+      "outLen": 32,
+      "saltHex": "05000000010000000000000000000000",
+      "personalHex": "6d6d6175746830310000000000000000",
+      "outputHex": "b842f569fc981a4c7e7f4fe4a30f98e642fcb658a8f559d11278f8d887ebc746"
+    },
+    {
+      "keyHex": "3320819d52ba9313966dc7777f69fe28043ef65b35ca602714e09b9d74667345",
+      "subkeyId": 1,
+      "context": "mminbox1",
+      "outLen": 32,
+      "saltHex": "01000000000000000000000000000000",
+      "personalHex": "6d6d696e626f78310000000000000000",
+      "outputHex": "8ad47e5681d014e6bdb2269cad503eb9b13efcc53b5c06ff47f84c1fc3ab68e8"
+    }
+  ]
+}

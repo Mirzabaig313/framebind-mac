@@ -1,0 +1,81 @@
+{
+  "description": "Note encryptedContent (formats §6.1): JSON.stringify of {version: 2, wrappedDek, title, content, ocrText?, folderId?, tags, createdAt, updatedAt} in that key order, title/content/ocrText each an EncryptionResult under the note DEK, wrappedDek under the account key. `expected` is the result with accountKeyHex installed: opened text, or undecryptable. The envelope version is not checked on read.",
+  "generator": "libsodium-wrappers 0.8.4",
+  "cases": [
+    {
+      "id": "basic",
+      "name": "basic",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "dekHex": "c5187658be6062cf439db536e2b17ace7e4f7b5adcefb433bb57c193b0a3617e",
+      "wrapNonceHex": "4a2109112006b6bf3ca77f9240a96f06e7fd57e49e4f8247",
+      "titleNonceHex": "b7298d385511fd363b0dc8e7b34af53713c490fb4c83e96f",
+      "contentNonceHex": "0ba6cb4818e72c2f9c1d265d4c7b6b44d79781f69e944165",
+      "encryptedContent": "{\"version\":2,\"wrappedDek\":\"I9n7giGWvqd6t-ds19wbBzxN5tMxcqzqNJoMZlJspg-qv7hKxnsNfnGb3Yglh5Tk:SiEJESAGtr88p3-SQKlvBuf9V-SeT4JH\",\"title\":{\"version\":\"v2\",\"ciphertext\":\"lWFWrGHsD28m5IXDmmfUFzxE5cyr7gzJQYkq6qg\",\"nonce\":\"tymNOFUR_TY7Dcjns0r1NxPEkPtMg-lv\"},\"content\":{\"version\":\"v2\",\"ciphertext\":\"Cqf2GwOdJDAnY6ViCG6LKiAZIrxiBauw1ZUzOFbX3nLYrzAxPfzbTw\",\"nonce\":\"C6bLSBjnLC-cHSZdTHtrRNeXgfaelEFl\"},\"tags\":[\"home\"],\"createdAt\":\"2026-11-09T10:00:00.000Z\",\"updatedAt\":\"2026-11-09T10:05:30.250Z\"}",
+      "expected": {
+        "kind": "opened",
+        "title": "Shopping list",
+        "content": "<p>Milk, eggs, bread</p>"
+      }
+    },
+    {
+      "id": "ocr-folder-multibyte",
+      "name": "ocrText, folderId and multi-byte text",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "dekHex": "d6cf1572642caf02d56e56738b1502292960a688eaf85a8c745153a03b84824c",
+      "wrapNonceHex": "f1aea0c36da4f3833cd41a9e50bfa4d35fb210e6575aa8f2",
+      "titleNonceHex": "5beae94ba0ad4062f90828acb9c12af6762fedad134d1bdf",
+      "contentNonceHex": "ce2b71d575ed0a43377c5970a7d48ac8b63a6847685e8461",
+      "ocrTextNonceHex": "7bcce3f72d60f61862eb25ef376021250f8dca95729c78a6",
+      "encryptedContent": "{\"version\":2,\"wrappedDek\":\"_CprQmBvXI4gVZogQSVlyonwNa5FATL-pCnCaQJ3be2F-N7E0dS1lBIhzBBicihn:8a6gw22k84M81BqeUL-k01-yEOZXWqjy\",\"title\":{\"version\":\"v2\",\"ciphertext\":\"k5kh3O3xoq_XQhqB6CZPeKUbV3mfsg157R8a2SoXq3_v0D0\",\"nonce\":\"W-rpS6CtQGL5CCisucEq9nYv7a0TTRvf\"},\"content\":{\"version\":\"v2\",\"ciphertext\":\"wzpicull9alntsCNXlER4zzs6JkwKE9FyOE2jFmiUv5Cte-1apIYdxB8gdsGqcewFC5QCjdueinzwT2rnbA\",\"nonce\":\"zitx1XXtCkM3fFlwp9SKyLY6aEdoXoRh\"},\"ocrText\":{\"version\":\"v2\",\"ciphertext\":\"sj8J3vWim8VqLUmZ_-2syYB_coaV7nFNF1HCDwg3UdYr7WVqflmScDkVSI8oGNJG\",\"nonce\":\"e8zj9y1g9hhi6yXvN2AhJQ-NypVynHim\"},\"folderId\":\"64b7f0c2e4a1b2c3d4e5f610\",\"tags\":[\"travel\",\"2026\"],\"createdAt\":\"2026-11-09T10:00:00.000Z\",\"updatedAt\":\"2026-11-09T10:05:30.250Z\"}",
+      "expected": {
+        "kind": "opened",
+        "title": "Reisepläne 🗺\ufe0f",
+        "content": "# Tokyo\n\n- 東京タワー\n- Café ☕ at 8:00",
+        "ocrText": "Scanned receipt\nTotal: 12,50 €"
+      }
+    },
+    {
+      "id": "empty-title-content",
+      "name": "empty title and content",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "dekHex": "cdc159694eb9cd2412f804c7be19669692addab96484de2e3aa1c92a7139d206",
+      "wrapNonceHex": "bc089381c3c3bd802276040b3f1095d912ce3b76bdc4c228",
+      "titleNonceHex": "3b0a8b90e4bf974e34f3e7cd840c92735dc6504d5b23fea3",
+      "contentNonceHex": "ba8a45beccaad355f2f0fa44d3cf2300eb948c8595a8d8d4",
+      "encryptedContent": "{\"version\":2,\"wrappedDek\":\"DUtBSyrR6WyyJ3aroCmfeGh7cRp2ZDdgo3Bar6DIlpEnzCGH_08584W_GfAutdGT:vAiTgcPDvYAidgQLPxCV2RLOO3a9xMIo\",\"title\":{\"version\":\"v2\",\"ciphertext\":\"KI5E8XU0buOL3QINNirsCQ\",\"nonce\":\"OwqLkOS_l0408-fNhAySc13GUE1bI_6j\"},\"content\":{\"version\":\"v2\",\"ciphertext\":\"XfFRqa-Ue4aJUemu5rprJg\",\"nonce\":\"uopFvsyq01Xy8PpE088jAOuUjIWVqNjU\"},\"tags\":[],\"createdAt\":\"2026-11-09T10:00:00.000Z\",\"updatedAt\":\"2026-11-09T10:05:30.250Z\"}",
+      "expected": {
+        "kind": "opened",
+        "title": "",
+        "content": ""
+      }
+    },
+    {
+      "id": "unknown-field",
+      "name": "unknown envelope field",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "dekHex": "4bed2fef2013abd5b8df92b8fefd84ae649b98203753e12c4f6976d2ed37f7cb",
+      "wrapNonceHex": "8a756c3402c7417e396aa24e4821382d4c4a8f96a694b9b0",
+      "titleNonceHex": "8273a97fd2431b5ac87a9888b76a448000ce27819207ad96",
+      "contentNonceHex": "2aeda495face4c068d2f61d098e9b4a8c31e42641edcd611",
+      "encryptedContent": "{\"version\":2,\"wrappedDek\":\"NzUtgsklQkMhlivXm8qiZ1cfhHYN8oCk5IJJywgbdN90F0Hn0g_Myf_X-36dbutn:inVsNALHQX45aqJOSCE4LUxKj5amlLmw\",\"title\":{\"version\":\"v2\",\"ciphertext\":\"EJ_8rBfiK6aJ4Zg7AMzp8OPsy746I8OMwXOhXGWEw8t3-9g\",\"nonce\":\"gnOpf9JDG1rIepiIt2pEgADOJ4GSB62W\"},\"content\":{\"version\":\"v2\",\"ciphertext\":\"gy-qiKJO-uwjgOXdkbvqBF-Jq8Lp880C9qOJas-jW0dWRfn-gs7F8nl2b8EUMmgj3eaAHA\",\"nonce\":\"Ku2klfrOTAaNL2HQmOm0qMMeQmQe3NYR\"},\"tags\":[\"future\"],\"createdAt\":\"2026-11-09T10:00:00.000Z\",\"updatedAt\":\"2026-11-09T10:05:30.250Z\",\"futureField\":{\"kind\":\"checklist\",\"items\":[1,2,3]}}",
+      "expected": {
+        "kind": "opened",
+        "title": "From a newer client",
+        "content": "<p>Keeps fields it does not know</p>"
+      }
+    },
+    {
+      "id": "other-account-key",
+      "name": "DEK wrapped under another account key",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "dekHex": "264b329f8699007c2647019dccc7379b5af5d6c7edec2fa6c96e986a20c3ff7b",
+      "wrapNonceHex": "d536f45da91650931d1c857ff7a47233ea70fa5730c1fe13",
+      "titleNonceHex": "d81d0a7cfa4ebbe5e4e6f3cd04979524bd25a718ac52aeff",
+      "contentNonceHex": "8712991a7c58ed8c6c30b6b26b0a2e523e2be61f18d144a4",
+      "encryptedContent": "{\"version\":2,\"wrappedDek\":\"UtZnp3IP18uU-BWKB4miNgaur3_oC5021dTXC8uxDTmeJkV2jOWAOZzAtKxVCgkN:1Tb0XakWUJMdHIV_96RyM-pw-lcwwf4T\",\"title\":{\"version\":\"v2\",\"ciphertext\":\"vM-JDBeU150mklKr8Oy902K6Kgop4XmghA\",\"nonce\":\"2B0KfPpOu-Xk5vPNBJeVJL0lpxisUq7_\"},\"content\":{\"version\":\"v2\",\"ciphertext\":\"VOL9LoFkJzZop74HUGtlBoo0b3iomW555R6nsH_E17acy7-I9nGdqNg\",\"nonce\":\"hxKZGnxY7YxsMLayawouUj4r5h8Y0USk\"},\"tags\":[],\"createdAt\":\"2026-11-09T10:00:00.000Z\",\"updatedAt\":\"2026-11-09T10:05:30.250Z\"}",
+      "expected": {
+        "kind": "undecryptable"
+      }
+    }
+  ]
+}

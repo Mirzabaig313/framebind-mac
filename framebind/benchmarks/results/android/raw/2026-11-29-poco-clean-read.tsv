@@ -1,0 +1,1599 @@
+arm	run	frame	time	passes	window_median_ns
+0b	1	S1 List: flings	16:12:52.233	8	662001
+0b	1	S1 List: flings	16:12:52.447	8	684654
+0b	1	S1 List: flings	16:12:52.644	8	686616
+0b	1	S1 List: flings	16:12:52.846	8	686808
+0b	1	S1 List: flings	16:12:53.050	8	689616
+0b	1	S1 List: flings	16:12:53.293	8	949001
+0b	1	S1 List: flings	16:12:53.541	8	948078
+0b	1	S1 List: flings	16:12:53.789	8	959982
+0b	1	S1 List: flings	16:12:54.053	8	957328
+0b	1	S1 List: flings	16:12:54.307	8	955539
+0b	1	S1 List: flings	16:12:54.557	8	952981
+0b	1	S1 List: flings	16:12:54.802	8	959097
+0b	1	S1 List: flings	16:12:55.056	8	959020
+0b	1	S1 List: flings	16:12:55.311	8	930482
+0b	1	S1 List: flings	16:12:55.570	8	946058
+0b	1	S1 List: flings	16:12:55.837	8	947097
+0b	1	S1 List: flings	16:12:56.089	8	952578
+0b	1	S1 List: flings	16:12:56.340	8	957577
+0b	1	S1 List: flings	16:12:56.583	8	952116
+0b	1	S1 List: flings	16:12:56.829	8	949655
+0b	1	S1 List: flings	16:12:57.087	8	954712
+0b	1	S1 List: flings	16:12:57.341	8	919385
+0b	1	S1 List: flings	16:12:57.571	8	953135
+0b	1	S1 List: flings	16:12:57.835	8	962981
+0b	1	S1 List: flings	16:12:58.080	8	888482
+0b	1	S1 List: flings	16:12:58.333	8	942674
+0b	1	S1 List: flings	16:12:58.588	8	943443
+0b	1	S1 List: flings	16:12:58.840	8	951520
+0b	1	S1 List: flings	16:12:59.078	8	896731
+0b	1	S2 Card feed: top	16:13:09.597	8	1084750
+0b	1	S2 Card feed: top	16:13:09.927	8	1534001
+0b	1	S2 Card feed: top	16:13:10.260	8	1534385
+0b	1	S3 Stacked sheets: sheet	16:13:21.451	8	1763193
+0b	1	S3 Stacked sheets: sheet	16:13:21.831	8	1755347
+0b	1	S3 Stacked sheets: dialog	16:13:33.164	8	2446309
+0b	1	S3 Stacked sheets: dialog	16:13:33.655	8	2431250
+0b	1	S4 Text page: top	16:13:48.250	8	1086674
+0b	1	S4 Text page: top	16:13:48.555	8	1062847
+0b	1	S4 Text page: top	16:13:48.812	8	1072789
+0b	1	S4 Text page: top	16:13:49.058	8	1038654
+0b	1	S4 Text page: top	16:13:49.301	8	1028231
+0b	1	S4 Text page: top	16:13:49.546	8	1047558
+0b	1	S4 Text page: top	16:13:49.802	8	1068308
+0b	1	S4 Text page: top	16:13:52.273	8	1062885
+0b	1	S4 Text page: top	16:13:52.462	8	518577
+0b	1	S4 Text page: top	16:13:52.641	8	518808
+0b	1	S4 Text page: top	16:13:52.833	8	519885
+0b	1	S4 Text page: top	16:13:53.013	8	520212
+0b	1	S5 Form: no focus	16:14:03.835	8	437770
+0b	1	S5 Form: no focus	16:14:03.999	8	438154
+0b	1	S5 Form: no focus	16:14:04.166	8	438962
+0b	1	S5 Form: no focus	16:14:04.336	8	449904
+0b	1	S5 Form: no focus	16:14:04.501	8	449385
+0b	1	S5 Form: no focus	16:14:04.664	8	439828
+0b	1	S6 Small change: at rest	16:14:15.425	8	1087828
+0b	1	S6 Small change: at rest	16:14:15.715	8	1044731
+0b	1	S6 Small change: at rest	16:14:15.984	8	1057193
+0b	1	S6 Small change: at rest	16:14:16.243	8	1056904
+0b	1	S6 Small change: at rest	16:14:16.496	8	1009404
+0b	1	S6 Small change: at rest	16:14:16.737	8	980751
+0b	1	S6 Small change: at rest	16:14:16.982	8	994539
+0b	1	S6 Small change: at rest	16:14:19.526	8	990443
+0b	1	S6 Small change: at rest	16:14:19.854	8	1532154
+0b	1	S6 Small change: at rest	16:14:20.197	8	1534962
+0b	1	S6 Small change: at rest	16:14:21.216	8	1542250
+0b	1	S6 Small change: at rest	16:14:23.709	8	2010116
+0b	1	S7 Transition: feed	16:14:31.110	8	2589482
+0b	1	S7 Transition: feed	16:14:31.398	8	1050308
+0b	1	S7 Transition: feed	16:14:31.665	8	1010673
+0b	1	S7 Transition: feed	16:14:31.924	8	1005481
+0b	1	S7 Transition: feed	16:14:32.162	8	1005809
+0b	1	S7 Transition: feed	16:14:32.406	8	1009250
+0b	1	S7 Transition: feed	16:14:32.650	8	1005693
+0b	1	S7 Transition: feed	16:14:32.914	8	1019923
+0b	1	S7 Transition: feed	16:14:35.538	8	1539001
+0b	1	S7 Transition: feed	16:14:35.877	8	1531750
+0b	1	S7 Transition: text page	16:14:47.125	8	1825462
+0b	1	S7 Transition: text page	16:14:47.463	8	1796308
+0b	1	S7 Transition: text page	16:14:47.652	8	531405
+0b	2	S1 List: flings	16:19:55.221	8	1665885
+0b	2	S1 List: flings	16:19:55.452	8	669520
+0b	2	S1 List: flings	16:19:55.647	8	697020
+0b	2	S1 List: flings	16:19:55.853	8	679885
+0b	2	S1 List: flings	16:19:56.062	8	691789
+0b	2	S1 List: flings	16:19:56.271	8	696674
+0b	2	S1 List: flings	16:19:56.475	8	684751
+0b	2	S1 List: flings	16:19:56.679	8	678616
+0b	2	S1 List: flings	16:19:56.877	8	685597
+0b	2	S1 List: flings	16:19:57.084	8	718001
+0b	2	S1 List: flings	16:19:57.325	8	730770
+0b	2	S1 List: flings	16:19:57.581	8	946155
+0b	2	S1 List: flings	16:19:57.826	8	949616
+0b	2	S1 List: flings	16:19:58.076	8	957481
+0b	2	S1 List: flings	16:19:58.330	8	961289
+0b	2	S1 List: flings	16:19:58.572	8	946751
+0b	2	S1 List: flings	16:19:58.807	8	946212
+0b	2	S1 List: flings	16:19:59.076	8	953116
+0b	2	S1 List: flings	16:19:59.328	8	948943
+0b	2	S1 List: flings	16:19:59.585	8	950943
+0b	2	S1 List: flings	16:19:59.838	8	944904
+0b	2	S1 List: flings	16:20:00.070	8	958770
+0b	2	S1 List: flings	16:20:00.316	8	958501
+0b	2	S1 List: flings	16:20:00.561	8	960847
+0b	2	S1 List: flings	16:20:00.808	8	946097
+0b	2	S1 List: flings	16:20:01.053	8	944077
+0b	2	S1 List: flings	16:20:01.309	8	946077
+0b	2	S1 List: flings	16:20:01.568	8	945654
+0b	2	S1 List: flings	16:20:01.824	8	944212
+0b	2	S1 List: flings	16:20:02.085	8	943135
+0b	2	S1 List: flings	16:20:02.319	8	902154
+0b	2	S2 Card feed: top	16:20:12.626	8	1124385
+0b	2	S2 Card feed: top	16:20:12.950	8	1529924
+0b	2	S2 Card feed: top	16:20:13.274	8	1531423
+0b	2	S3 Stacked sheets: sheet	16:20:24.336	8	1763808
+0b	2	S3 Stacked sheets: sheet	16:20:24.711	8	1753655
+0b	2	S3 Stacked sheets: dialog	16:20:35.855	8	2446674
+0b	2	S3 Stacked sheets: dialog	16:20:36.352	8	2442174
+0b	2	S4 Text page: top	16:20:50.575	8	1176251
+0b	2	S4 Text page: top	16:20:50.880	8	1072366
+0b	2	S4 Text page: top	16:20:51.145	8	1075231
+0b	2	S4 Text page: top	16:20:51.404	8	1043385
+0b	2	S4 Text page: top	16:20:51.646	8	1028654
+0b	2	S4 Text page: top	16:20:51.893	8	1052385
+0b	2	S4 Text page: top	16:20:52.146	8	1066097
+0b	2	S4 Text page: top	16:20:54.595	8	1076155
+0b	2	S4 Text page: top	16:20:54.784	8	519558
+0b	2	S4 Text page: top	16:20:54.978	8	521173
+0b	2	S4 Text page: top	16:20:55.162	8	519789
+0b	2	S4 Text page: top	16:20:55.361	8	521827
+0b	2	S5 Form: no focus	16:21:06.036	8	438712
+0b	2	S5 Form: no focus	16:21:06.201	8	438327
+0b	2	S5 Form: no focus	16:21:06.369	8	438943
+0b	2	S5 Form: no focus	16:21:06.534	8	439020
+0b	2	S5 Form: no focus	16:21:06.700	8	443212
+0b	2	S5 Form: no focus	16:21:06.866	8	443500
+0b	2	S6 Small change: at rest	16:21:17.648	8	1078077
+0b	2	S6 Small change: at rest	16:21:17.927	8	1047231
+0b	2	S6 Small change: at rest	16:21:18.192	8	1071751
+0b	2	S6 Small change: at rest	16:21:18.461	8	1058847
+0b	2	S6 Small change: at rest	16:21:18.704	8	1012385
+0b	2	S6 Small change: at rest	16:21:18.939	8	988404
+0b	2	S6 Small change: at rest	16:21:19.201	8	1011808
+0b	2	S6 Small change: at rest	16:21:21.672	8	1069231
+0b	2	S6 Small change: at rest	16:21:22.005	8	1533962
+0b	2	S6 Small change: at rest	16:21:22.347	8	1536616
+0b	2	S6 Small change: at rest	16:21:23.481	8	1586693
+0b	2	S6 Small change: at rest	16:21:25.966	8	1931404
+0b	2	S7 Transition: feed	16:21:33.085	8	2383020
+0b	2	S7 Transition: feed	16:21:33.375	8	1021885
+0b	2	S7 Transition: feed	16:21:33.629	8	1007866
+0b	2	S7 Transition: feed	16:21:33.880	8	1011039
+0b	2	S7 Transition: feed	16:21:34.127	8	1006077
+0b	2	S7 Transition: feed	16:21:34.374	8	1003539
+0b	2	S7 Transition: feed	16:21:34.614	8	1005481
+0b	2	S7 Transition: feed	16:21:34.868	8	1011943
+0b	2	S7 Transition: feed	16:21:37.472	8	1537232
+0b	2	S7 Transition: feed	16:21:37.806	8	1529846
+0b	2	S7 Transition: text page	16:21:49.088	8	1823750
+0b	2	S7 Transition: text page	16:21:49.432	8	1795366
+0b	2	S7 Transition: text page	16:21:49.636	8	539808
+0b	3	S1 List: flings	16:27:00.676	8	1470673
+0b	3	S1 List: flings	16:27:00.875	8	693270
+0b	3	S1 List: flings	16:27:01.081	8	686443
+0b	3	S1 List: flings	16:27:01.287	8	683577
+0b	3	S1 List: flings	16:27:01.498	8	687077
+0b	3	S1 List: flings	16:27:01.713	8	689500
+0b	3	S1 List: flings	16:27:01.925	8	685808
+0b	3	S1 List: flings	16:27:02.131	8	690635
+0b	3	S1 List: flings	16:27:02.331	8	697289
+0b	3	S1 List: flings	16:27:02.576	8	696116
+0b	3	S1 List: flings	16:27:02.815	8	952308
+0b	3	S1 List: flings	16:27:03.051	8	928501
+0b	3	S1 List: flings	16:27:03.299	8	880347
+0b	3	S1 List: flings	16:27:03.557	8	959731
+0b	3	S1 List: flings	16:27:03.805	8	946212
+0b	3	S1 List: flings	16:27:04.048	8	915482
+0b	3	S1 List: flings	16:27:04.290	8	946116
+0b	3	S1 List: flings	16:27:04.564	8	956462
+0b	3	S1 List: flings	16:27:04.817	8	949366
+0b	3	S1 List: flings	16:27:05.062	8	953712
+0b	3	S1 List: flings	16:27:05.317	8	957039
+0b	3	S1 List: flings	16:27:05.577	8	948674
+0b	3	S1 List: flings	16:27:05.829	8	893847
+0b	3	S1 List: flings	16:27:06.071	8	959462
+0b	3	S1 List: flings	16:27:06.343	8	948462
+0b	3	S1 List: flings	16:27:06.600	8	950289
+0b	3	S1 List: flings	16:27:06.855	8	916116
+0b	3	S1 List: flings	16:27:07.111	8	955962
+0b	3	S1 List: flings	16:27:07.360	8	957597
+0b	3	S1 List: flings	16:27:07.617	8	957231
+0b	3	S2 Card feed: top	16:27:18.785	8	1093289
+0b	3	S2 Card feed: top	16:27:19.117	8	1529770
+0b	3	S2 Card feed: top	16:27:19.457	8	1531539
+0b	3	S3 Stacked sheets: sheet	16:27:30.337	8	2649212
+0b	3	S3 Stacked sheets: sheet	16:27:30.710	8	1756116
+0b	3	S3 Stacked sheets: sheet	16:27:31.084	8	1753001
+0b	3	S3 Stacked sheets: dialog	16:27:42.014	8	2648482
+0b	3	S3 Stacked sheets: dialog	16:27:42.500	8	2442001
+0b	3	S4 Text page: top	16:27:57.588	8	1088039
+0b	3	S4 Text page: top	16:27:57.873	8	1066212
+0b	3	S4 Text page: top	16:27:58.140	8	1072616
+0b	3	S4 Text page: top	16:27:58.388	8	1027135
+0b	3	S4 Text page: top	16:27:58.636	8	1037327
+0b	3	S4 Text page: top	16:27:58.885	8	1061597
+0b	3	S4 Text page: top	16:27:59.144	8	1071135
+0b	3	S4 Text page: top	16:28:01.643	8	520231
+0b	3	S4 Text page: top	16:28:01.836	8	519981
+0b	3	S4 Text page: top	16:28:02.016	8	518462
+0b	3	S4 Text page: top	16:28:02.201	8	520404
+0b	3	S4 Text page: top	16:28:02.391	8	520174
+0b	3	S5 Form: no focus	16:28:13.121	8	2674597
+0b	3	S5 Form: no focus	16:28:13.292	8	455404
+0b	3	S5 Form: no focus	16:28:13.454	8	454654
+0b	3	S5 Form: no focus	16:28:13.622	8	449039
+0b	3	S5 Form: no focus	16:28:13.787	8	449097
+0b	3	S5 Form: no focus	16:28:13.951	8	448578
+0b	3	S6 Small change: at rest	16:28:24.783	8	2675712
+0b	3	S6 Small change: at rest	16:28:25.031	8	1049347
+0b	3	S6 Small change: at rest	16:28:25.293	8	1048097
+0b	3	S6 Small change: at rest	16:28:25.553	8	1055770
+0b	3	S6 Small change: at rest	16:28:25.817	8	1061789
+0b	3	S6 Small change: at rest	16:28:26.064	8	1006424
+0b	3	S6 Small change: at rest	16:28:26.293	8	989251
+0b	3	S6 Small change: at rest	16:28:26.541	8	995116
+0b	3	S6 Small change: at rest	16:28:29.150	8	1532058
+0b	3	S6 Small change: at rest	16:28:29.491	8	1532847
+0b	3	S6 Small change: at rest	16:28:29.823	8	1532904
+0b	3	S6 Small change: at rest	16:28:31.464	8	1792923
+0b	3	S6 Small change: at rest	16:28:33.953	8	2026866
+0b	3	S7 Transition: feed	16:28:40.521	8	1108251
+0b	3	S7 Transition: feed	16:28:40.767	8	1032462
+0b	3	S7 Transition: feed	16:28:41.003	8	1010981
+0b	3	S7 Transition: feed	16:28:41.244	8	1010924
+0b	3	S7 Transition: feed	16:28:41.497	8	1031712
+0b	3	S7 Transition: feed	16:28:41.732	8	1006078
+0b	3	S7 Transition: feed	16:28:41.966	8	1013270
+0b	3	S7 Transition: feed	16:28:42.204	8	1008520
+0b	3	S7 Transition: feed	16:28:44.699	8	1531635
+0b	3	S7 Transition: feed	16:28:45.023	8	1530385
+0b	3	S7 Transition: feed	16:28:45.345	8	1531847
+0b	3	S7 Transition: text page	16:28:56.007	8	2616308
+0b	3	S7 Transition: text page	16:28:56.388	8	1802424
+0b	3	S7 Transition: text page	16:28:56.636	8	527789
+0b	3	S7 Transition: text page	16:28:56.813	8	529923
+0b	4	S1 List: flings	16:34:06.478	8	1662847
+0b	4	S1 List: flings	16:34:06.722	8	683385
+0b	4	S1 List: flings	16:34:06.919	8	670366
+0b	4	S1 List: flings	16:34:07.125	8	693000
+0b	4	S1 List: flings	16:34:07.329	8	680847
+0b	4	S1 List: flings	16:34:07.539	8	683635
+0b	4	S1 List: flings	16:34:07.737	8	675904
+0b	4	S1 List: flings	16:34:07.943	8	671001
+0b	4	S1 List: flings	16:34:08.142	8	691328
+0b	4	S1 List: flings	16:34:08.343	8	686443
+0b	4	S1 List: flings	16:34:08.595	8	724462
+0b	4	S1 List: flings	16:34:08.837	8	951616
+0b	4	S1 List: flings	16:34:09.092	8	958654
+0b	4	S1 List: flings	16:34:09.344	8	947366
+0b	4	S1 List: flings	16:34:09.605	8	950174
+0b	4	S1 List: flings	16:34:09.853	8	950693
+0b	4	S1 List: flings	16:34:10.092	8	948116
+0b	4	S1 List: flings	16:34:10.361	8	949635
+0b	4	S1 List: flings	16:34:10.611	8	955981
+0b	4	S1 List: flings	16:34:10.861	8	947520
+0b	4	S1 List: flings	16:34:11.110	8	953789
+0b	4	S1 List: flings	16:34:11.367	8	919635
+0b	4	S1 List: flings	16:34:11.607	8	923847
+0b	4	S1 List: flings	16:34:11.854	8	961462
+0b	4	S1 List: flings	16:34:12.125	8	955789
+0b	4	S1 List: flings	16:34:12.378	8	951885
+0b	4	S1 List: flings	16:34:12.608	8	853520
+0b	4	S1 List: flings	16:34:12.848	8	927712
+0b	4	S1 List: flings	16:34:13.094	8	885020
+0b	4	S1 List: flings	16:34:13.342	8	916635
+0b	4	S1 List: flings	16:34:13.586	8	920712
+0b	4	S2 Card feed: top	16:34:24.508	8	1148001
+0b	4	S2 Card feed: top	16:34:24.842	8	1534366
+0b	4	S2 Card feed: top	16:34:25.171	8	1533020
+0b	4	S3 Stacked sheets: sheet	16:34:35.952	8	2647789
+0b	4	S3 Stacked sheets: sheet	16:34:36.319	8	1760924
+0b	4	S3 Stacked sheets: sheet	16:34:36.698	8	1757808
+0b	4	S3 Stacked sheets: dialog	16:34:47.497	8	2642386
+0b	4	S3 Stacked sheets: dialog	16:34:47.988	8	2443847
+0b	4	S4 Text page: top	16:35:02.989	8	1088712
+0b	4	S4 Text page: top	16:35:03.265	8	1085347
+0b	4	S4 Text page: top	16:35:03.537	8	1116059
+0b	4	S4 Text page: top	16:35:03.802	8	1060904
+0b	4	S4 Text page: top	16:35:04.051	8	1038231
+0b	4	S4 Text page: top	16:35:04.297	8	1060385
+0b	4	S4 Text page: top	16:35:04.553	8	1067847
+0b	4	S4 Text page: top	16:35:07.019	8	534481
+0b	4	S4 Text page: top	16:35:07.223	8	571654
+0b	4	S4 Text page: top	16:35:07.410	8	529981
+0b	4	S4 Text page: top	16:35:07.599	8	521135
+0b	4	S4 Text page: top	16:35:07.791	8	521693
+0b	4	S5 Form: no focus	16:35:18.472	8	2674789
+0b	4	S5 Form: no focus	16:35:18.636	8	453443
+0b	4	S5 Form: no focus	16:35:18.805	8	439001
+0b	4	S5 Form: no focus	16:35:18.968	8	437232
+0b	4	S5 Form: no focus	16:35:19.135	8	438616
+0b	4	S5 Form: no focus	16:35:19.300	8	438539
+0b	4	S6 Small change: at rest	16:35:29.927	8	2677251
+0b	4	S6 Small change: at rest	16:35:30.163	8	1059077
+0b	4	S6 Small change: at rest	16:35:30.397	8	1045962
+0b	4	S6 Small change: at rest	16:35:30.636	8	1054924
+0b	4	S6 Small change: at rest	16:35:30.881	8	1066558
+0b	4	S6 Small change: at rest	16:35:31.112	8	1022443
+0b	4	S6 Small change: at rest	16:35:31.336	8	985655
+0b	4	S6 Small change: at rest	16:35:31.563	8	988770
+0b	4	S6 Small change: at rest	16:35:31.791	8	990174
+0b	4	S6 Small change: at rest	16:35:34.384	8	1532866
+0b	4	S6 Small change: at rest	16:35:34.704	8	1530404
+0b	4	S6 Small change: at rest	16:35:35.027	8	1531174
+0b	4	S6 Small change: at rest	16:35:36.964	8	1921539
+0b	4	S7 Transition: feed	16:35:45.798	8	1048904
+0b	4	S7 Transition: feed	16:35:46.025	8	1010808
+0b	4	S7 Transition: feed	16:35:46.252	8	1005020
+0b	4	S7 Transition: feed	16:35:46.480	8	1003616
+0b	4	S7 Transition: feed	16:35:46.713	8	1006405
+0b	4	S7 Transition: feed	16:35:46.937	8	1006808
+0b	4	S7 Transition: feed	16:35:47.159	8	1008039
+0b	4	S7 Transition: feed	16:35:47.393	8	1002866
+0b	4	S7 Transition: feed	16:35:49.900	8	1005597
+0b	4	S7 Transition: feed	16:35:50.228	8	1532193
+0b	4	S7 Transition: feed	16:35:50.554	8	1534039
+0b	4	S7 Transition: text page	16:36:01.136	8	2616366
+0b	4	S7 Transition: text page	16:36:01.506	8	1806962
+0b	4	S7 Transition: text page	16:36:01.768	8	1162039
+0b	4	S7 Transition: text page	16:36:01.935	8	530173
+0b	5	S1 List: flings	16:41:08.394	8	1661981
+0b	5	S1 List: flings	16:41:08.611	8	703212
+0b	5	S1 List: flings	16:41:08.785	8	725693
+0b	5	S1 List: flings	16:41:08.955	8	734385
+0b	5	S1 List: flings	16:41:09.129	8	732943
+0b	5	S1 List: flings	16:41:09.305	8	722462
+0b	5	S1 List: flings	16:41:09.477	8	722904
+0b	5	S1 List: flings	16:41:09.644	8	722116
+0b	5	S1 List: flings	16:41:09.813	8	723674
+0b	5	S1 List: flings	16:41:09.987	8	726962
+0b	5	S1 List: flings	16:41:10.158	8	727770
+0b	5	S1 List: flings	16:41:10.395	8	701789
+0b	5	S1 List: flings	16:41:10.565	8	722001
+0b	5	S1 List: flings	16:41:10.740	8	723058
+0b	5	S1 List: flings	16:41:10.913	8	720443
+0b	5	S1 List: flings	16:41:11.086	8	726655
+0b	5	S1 List: flings	16:41:11.260	8	723039
+0b	5	S1 List: flings	16:41:11.435	8	697962
+0b	5	S1 List: flings	16:41:11.608	8	735501
+0b	5	S1 List: flings	16:41:11.779	8	728135
+0b	5	S1 List: flings	16:41:11.955	8	699135
+0b	5	S1 List: flings	16:41:12.143	8	727039
+0b	5	S1 List: flings	16:41:12.315	8	725000
+0b	5	S1 List: flings	16:41:12.489	8	724231
+0b	5	S1 List: flings	16:41:12.660	8	665982
+0b	5	S1 List: flings	16:41:12.830	8	730097
+0b	5	S1 List: flings	16:41:13.004	8	727231
+0b	5	S1 List: flings	16:41:13.176	8	720250
+0b	5	S1 List: flings	16:41:13.348	8	723616
+0b	5	S1 List: flings	16:41:13.523	8	730232
+0b	5	S1 List: flings	16:41:13.692	8	722577
+0b	5	S1 List: flings	16:41:13.871	8	723135
+0b	5	S1 List: flings	16:41:14.065	8	702481
+0b	5	S1 List: flings	16:41:14.244	8	727924
+0b	5	S1 List: flings	16:41:14.417	8	731212
+0b	5	S1 List: flings	16:41:14.587	8	716154
+0b	5	S1 List: flings	16:41:14.765	8	701866
+0b	5	S1 List: flings	16:41:14.937	8	727558
+0b	5	S1 List: flings	16:41:15.115	8	725269
+0b	5	S1 List: flings	16:41:15.290	8	699347
+0b	5	S1 List: flings	16:41:15.464	8	718616
+0b	5	S2 Card feed: top	16:41:26.151	8	1085289
+0b	5	S2 Card feed: top	16:41:26.467	8	1534231
+0b	5	S2 Card feed: top	16:41:26.789	8	1527847
+0b	5	S3 Stacked sheets: sheet	16:41:37.879	8	1757750
+0b	5	S3 Stacked sheets: sheet	16:41:38.239	8	1751712
+0b	5	S3 Stacked sheets: dialog	16:41:49.430	8	2441808
+0b	5	S3 Stacked sheets: dialog	16:41:49.907	8	2444443
+0b	5	S4 Text page: top	16:42:04.465	8	2508558
+0b	5	S4 Text page: top	16:42:04.730	8	1133289
+0b	5	S4 Text page: top	16:42:04.992	8	1137058
+0b	5	S4 Text page: top	16:42:05.252	8	1082347
+0b	5	S4 Text page: top	16:42:05.496	8	1022000
+0b	5	S4 Text page: top	16:42:05.742	8	1041289
+0b	5	S4 Text page: top	16:42:05.988	8	1063020
+0b	5	S4 Text page: top	16:42:06.241	8	1069982
+0b	5	S4 Text page: top	16:42:08.651	8	529193
+0b	5	S4 Text page: top	16:42:08.829	8	532616
+0b	5	S4 Text page: top	16:42:09.007	8	536654
+0b	5	S4 Text page: top	16:42:09.184	8	534539
+0b	5	S4 Text page: top	16:42:09.357	8	537558
+0b	5	S5 Form: no focus	16:42:20.164	8	451270
+0b	5	S5 Form: no focus	16:42:20.330	8	453270
+0b	5	S5 Form: no focus	16:42:20.497	8	457751
+0b	5	S5 Form: no focus	16:42:20.664	8	456885
+0b	5	S5 Form: no focus	16:42:20.826	8	438673
+0b	5	S5 Form: no focus	16:42:20.996	8	449385
+0b	5	S6 Small change: at rest	16:42:31.769	8	1083405
+0b	5	S6 Small change: at rest	16:42:32.045	8	1045154
+0b	5	S6 Small change: at rest	16:42:32.298	8	1052443
+0b	5	S6 Small change: at rest	16:42:32.558	8	1060558
+0b	5	S6 Small change: at rest	16:42:32.800	8	1020404
+0b	5	S6 Small change: at rest	16:42:33.040	8	985924
+0b	5	S6 Small change: at rest	16:42:33.273	8	993482
+0b	5	S6 Small change: at rest	16:42:35.789	8	990827
+0b	5	S6 Small change: at rest	16:42:36.118	8	1535828
+0b	5	S6 Small change: at rest	16:42:36.452	8	1530789
+0b	5	S6 Small change: at rest	16:42:36.957	8	1538924
+0b	5	S6 Small change: at rest	16:42:39.475	8	2124405
+0b	5	S7 Transition: feed	16:42:47.384	8	2590097
+0b	5	S7 Transition: feed	16:42:47.653	8	1051020
+0b	5	S7 Transition: feed	16:42:47.912	8	1015212
+0b	5	S7 Transition: feed	16:42:48.158	8	1009347
+0b	5	S7 Transition: feed	16:42:48.400	8	1009751
+0b	5	S7 Transition: feed	16:42:48.644	8	1012078
+0b	5	S7 Transition: feed	16:42:48.877	8	1015616
+0b	5	S7 Transition: feed	16:42:49.125	8	1012770
+0b	5	S7 Transition: feed	16:42:51.653	8	1536308
+0b	5	S7 Transition: feed	16:42:51.983	8	1532731
+0b	5	S7 Transition: feed	16:42:52.306	8	1536924
+0b	5	S7 Transition: text page	16:43:03.086	8	2613020
+0b	5	S7 Transition: text page	16:43:03.456	8	1798058
+0b	5	S7 Transition: text page	16:43:03.708	8	531770
+0b	5	S7 Transition: text page	16:43:03.884	8	536173
+clamp	1	S1 List: flings	16:15:13.589	8	682481
+clamp	1	S1 List: flings	16:15:13.800	8	678577
+clamp	1	S1 List: flings	16:15:13.995	8	682404
+clamp	1	S1 List: flings	16:15:14.203	8	679039
+clamp	1	S1 List: flings	16:15:14.404	8	684904
+clamp	1	S1 List: flings	16:15:14.642	8	891366
+clamp	1	S1 List: flings	16:15:14.895	8	902808
+clamp	1	S1 List: flings	16:15:15.144	8	897789
+clamp	1	S1 List: flings	16:15:15.384	8	903539
+clamp	1	S1 List: flings	16:15:15.625	8	893673
+clamp	1	S1 List: flings	16:15:15.877	8	894462
+clamp	1	S1 List: flings	16:15:16.125	8	897520
+clamp	1	S1 List: flings	16:15:16.377	8	900462
+clamp	1	S1 List: flings	16:15:16.625	8	903097
+clamp	1	S1 List: flings	16:15:16.876	8	900558
+clamp	1	S1 List: flings	16:15:17.099	8	896289
+clamp	1	S1 List: flings	16:15:17.383	8	899866
+clamp	1	S1 List: flings	16:15:17.615	8	893116
+clamp	1	S1 List: flings	16:15:17.866	8	893404
+clamp	1	S1 List: flings	16:15:18.117	8	892405
+clamp	1	S1 List: flings	16:15:18.371	8	891982
+clamp	1	S1 List: flings	16:15:18.619	8	894923
+clamp	1	S1 List: flings	16:15:18.851	8	892866
+clamp	1	S1 List: flings	16:15:19.112	8	903193
+clamp	1	S1 List: flings	16:15:19.357	8	901347
+clamp	1	S1 List: flings	16:15:19.604	8	896770
+clamp	1	S1 List: flings	16:15:19.850	8	890500
+clamp	1	S1 List: flings	16:15:20.105	8	890174
+clamp	1	S1 List: flings	16:15:20.352	8	905366
+clamp	1	S1 List: flings	16:15:20.600	8	889481
+clamp	1	S2 Card feed: top	16:15:31.546	8	1407116
+clamp	1	S2 Card feed: top	16:15:31.867	8	1408327
+clamp	1	S2 Card feed: top	16:15:32.175	8	1410270
+clamp	1	S3 Stacked sheets: sheet	16:15:42.976	8	2348655
+clamp	1	S3 Stacked sheets: sheet	16:15:43.322	8	1592866
+clamp	1	S3 Stacked sheets: sheet	16:15:43.672	8	1588905
+clamp	1	S3 Stacked sheets: dialog	16:15:54.483	8	2350212
+clamp	1	S3 Stacked sheets: dialog	16:15:54.933	8	2189366
+clamp	1	S3 Stacked sheets: dialog	16:15:55.388	8	2188885
+clamp	1	S4 Text page: top	16:16:09.908	8	1018847
+clamp	1	S4 Text page: top	16:16:10.201	8	970828
+clamp	1	S4 Text page: top	16:16:10.450	8	969231
+clamp	1	S4 Text page: top	16:16:10.688	8	951943
+clamp	1	S4 Text page: top	16:16:10.928	8	959905
+clamp	1	S4 Text page: top	16:16:11.159	8	950501
+clamp	1	S4 Text page: top	16:16:11.389	8	973770
+clamp	1	S4 Text page: top	16:16:11.634	8	995404
+clamp	1	S4 Text page: top	16:16:14.210	8	509231
+clamp	1	S4 Text page: top	16:16:14.395	8	504251
+clamp	1	S4 Text page: top	16:16:14.585	8	498174
+clamp	1	S4 Text page: top	16:16:14.772	8	499174
+clamp	1	S4 Text page: top	16:16:14.949	8	497462
+clamp	1	S5 Form: no focus	16:16:25.560	8	2372847
+clamp	1	S5 Form: no focus	16:16:25.727	8	412269
+clamp	1	S5 Form: no focus	16:16:25.890	8	413174
+clamp	1	S5 Form: no focus	16:16:26.059	8	413924
+clamp	1	S5 Form: no focus	16:16:26.225	8	421731
+clamp	1	S5 Form: no focus	16:16:26.391	8	421251
+clamp	1	S6 Small change: at rest	16:16:37.323	8	973481
+clamp	1	S6 Small change: at rest	16:16:37.592	8	944385
+clamp	1	S6 Small change: at rest	16:16:37.832	8	936673
+clamp	1	S6 Small change: at rest	16:16:38.072	8	924520
+clamp	1	S6 Small change: at rest	16:16:38.292	8	893270
+clamp	1	S6 Small change: at rest	16:16:38.511	8	893231
+clamp	1	S6 Small change: at rest	16:16:38.743	8	893962
+clamp	1	S6 Small change: at rest	16:16:41.238	8	901000
+clamp	1	S6 Small change: at rest	16:16:41.563	8	1410751
+clamp	1	S6 Small change: at rest	16:16:41.885	8	1405039
+clamp	1	S6 Small change: at rest	16:16:42.206	8	1405308
+clamp	1	S6 Small change: at rest	16:16:44.715	8	1950405
+clamp	1	S7 Transition: feed	16:16:52.966	8	944616
+clamp	1	S7 Transition: feed	16:16:53.219	8	908674
+clamp	1	S7 Transition: feed	16:16:53.461	8	894289
+clamp	1	S7 Transition: feed	16:16:53.703	8	889712
+clamp	1	S7 Transition: feed	16:16:53.921	8	882058
+clamp	1	S7 Transition: feed	16:16:54.139	8	879539
+clamp	1	S7 Transition: feed	16:16:54.364	8	880000
+clamp	1	S7 Transition: feed	16:16:54.595	8	881712
+clamp	1	S7 Transition: feed	16:16:57.131	8	1404347
+clamp	1	S7 Transition: feed	16:16:57.464	8	1403770
+clamp	1	S7 Transition: feed	16:16:57.786	8	1409366
+clamp	1	S7 Transition: text page	16:17:08.544	8	2276712
+clamp	1	S7 Transition: text page	16:17:08.896	8	1584251
+clamp	1	S7 Transition: text page	16:17:09.110	8	508924
+clamp	1	S7 Transition: text page	16:17:09.292	8	518366
+clamp	2	S1 List: flings	16:22:15.768	8	662231
+clamp	2	S1 List: flings	16:22:15.964	8	683481
+clamp	2	S1 List: flings	16:22:16.170	8	689443
+clamp	2	S1 List: flings	16:22:16.375	8	689500
+clamp	2	S1 List: flings	16:22:16.580	8	682520
+clamp	2	S1 List: flings	16:22:16.828	8	901443
+clamp	2	S1 List: flings	16:22:17.075	8	897077
+clamp	2	S1 List: flings	16:22:17.319	8	899789
+clamp	2	S1 List: flings	16:22:17.586	8	913270
+clamp	2	S1 List: flings	16:22:17.838	8	901962
+clamp	2	S1 List: flings	16:22:18.088	8	899654
+clamp	2	S1 List: flings	16:22:18.333	8	899232
+clamp	2	S1 List: flings	16:22:18.583	8	899347
+clamp	2	S1 List: flings	16:22:18.831	8	892289
+clamp	2	S1 List: flings	16:22:19.070	8	893001
+clamp	2	S1 List: flings	16:22:19.307	8	900770
+clamp	2	S1 List: flings	16:22:19.569	8	910616
+clamp	2	S1 List: flings	16:22:19.825	8	893366
+clamp	2	S1 List: flings	16:22:20.068	8	907078
+clamp	2	S1 List: flings	16:22:20.316	8	895481
+clamp	2	S1 List: flings	16:22:20.564	8	893462
+clamp	2	S1 List: flings	16:22:20.811	8	893481
+clamp	2	S1 List: flings	16:22:21.041	8	905212
+clamp	2	S1 List: flings	16:22:21.310	8	908981
+clamp	2	S1 List: flings	16:22:21.559	8	906289
+clamp	2	S1 List: flings	16:22:21.812	8	906154
+clamp	2	S1 List: flings	16:22:22.063	8	902500
+clamp	2	S1 List: flings	16:22:22.315	8	898405
+clamp	2	S1 List: flings	16:22:22.568	8	898981
+clamp	2	S2 Card feed: top	16:22:33.813	8	1411636
+clamp	2	S2 Card feed: top	16:22:34.135	8	1408231
+clamp	2	S2 Card feed: top	16:22:34.455	8	1407347
+clamp	2	S3 Stacked sheets: sheet	16:22:45.281	8	2347981
+clamp	2	S3 Stacked sheets: sheet	16:22:45.620	8	1593654
+clamp	2	S3 Stacked sheets: sheet	16:22:45.970	8	1589212
+clamp	2	S3 Stacked sheets: dialog	16:22:56.800	8	2354077
+clamp	2	S3 Stacked sheets: dialog	16:22:57.247	8	2190039
+clamp	2	S3 Stacked sheets: dialog	16:22:57.703	8	2185693
+clamp	2	S4 Text page: top	16:23:12.256	8	1161173
+clamp	2	S4 Text page: top	16:23:12.545	8	969616
+clamp	2	S4 Text page: top	16:23:12.791	8	964231
+clamp	2	S4 Text page: top	16:23:13.034	8	943001
+clamp	2	S4 Text page: top	16:23:13.266	8	928693
+clamp	2	S4 Text page: top	16:23:13.501	8	949251
+clamp	2	S4 Text page: top	16:23:13.735	8	957212
+clamp	2	S4 Text page: top	16:23:13.987	8	979000
+clamp	2	S4 Text page: top	16:23:16.481	8	497039
+clamp	2	S4 Text page: top	16:23:16.665	8	498827
+clamp	2	S4 Text page: top	16:23:16.854	8	515116
+clamp	2	S4 Text page: top	16:23:17.033	8	507212
+clamp	2	S4 Text page: top	16:23:17.211	8	509001
+clamp	2	S5 Form: no focus	16:23:27.913	8	2365000
+clamp	2	S5 Form: no focus	16:23:28.076	8	402482
+clamp	2	S5 Form: no focus	16:23:28.239	8	403693
+clamp	2	S5 Form: no focus	16:23:28.407	8	412116
+clamp	2	S5 Form: no focus	16:23:28.574	8	403539
+clamp	2	S5 Form: no focus	16:23:28.747	8	404712
+clamp	2	S6 Small change: at rest	16:23:39.721	8	973251
+clamp	2	S6 Small change: at rest	16:23:39.996	8	940289
+clamp	2	S6 Small change: at rest	16:23:40.237	8	932481
+clamp	2	S6 Small change: at rest	16:23:40.474	8	932962
+clamp	2	S6 Small change: at rest	16:23:40.698	8	912347
+clamp	2	S6 Small change: at rest	16:23:40.925	8	890404
+clamp	2	S6 Small change: at rest	16:23:41.141	8	893058
+clamp	2	S6 Small change: at rest	16:23:41.366	8	893289
+clamp	2	S6 Small change: at rest	16:23:43.915	8	1409289
+clamp	2	S6 Small change: at rest	16:23:44.236	8	1411231
+clamp	2	S6 Small change: at rest	16:23:44.558	8	1403346
+clamp	2	S6 Small change: at rest	16:23:46.089	8	1652751
+clamp	2	S6 Small change: at rest	16:23:48.597	8	1816731
+clamp	2	S7 Transition: feed	16:23:55.535	8	1116116
+clamp	2	S7 Transition: feed	16:23:55.829	8	926174
+clamp	2	S7 Transition: feed	16:23:56.059	8	892770
+clamp	2	S7 Transition: feed	16:23:56.288	8	882943
+clamp	2	S7 Transition: feed	16:23:56.518	8	884366
+clamp	2	S7 Transition: feed	16:23:56.739	8	876962
+clamp	2	S7 Transition: feed	16:23:56.949	8	887193
+clamp	2	S7 Transition: feed	16:23:57.174	8	884770
+clamp	2	S7 Transition: feed	16:23:59.780	8	1405020
+clamp	2	S7 Transition: feed	16:24:00.098	8	1401943
+clamp	2	S7 Transition: feed	16:24:00.415	8	1401251
+clamp	2	S7 Transition: text page	16:24:11.235	8	2281673
+clamp	2	S7 Transition: text page	16:24:11.583	8	1593154
+clamp	2	S7 Transition: text page	16:24:11.880	8	1584943
+clamp	2	S7 Transition: text page	16:24:12.076	8	580596
+clamp	3	S1 List: flings	16:29:22.662	8	676904
+clamp	3	S1 List: flings	16:29:22.853	8	675693
+clamp	3	S1 List: flings	16:29:23.057	8	674501
+clamp	3	S1 List: flings	16:29:23.263	8	671981
+clamp	3	S1 List: flings	16:29:23.472	8	674924
+clamp	3	S1 List: flings	16:29:23.668	8	655616
+clamp	3	S1 List: flings	16:29:23.866	8	652462
+clamp	3	S1 List: flings	16:29:24.053	8	655846
+clamp	3	S1 List: flings	16:29:24.235	8	666693
+clamp	3	S1 List: flings	16:29:24.493	8	677366
+clamp	3	S1 List: flings	16:29:24.724	8	893116
+clamp	3	S1 List: flings	16:29:24.955	8	903789
+clamp	3	S1 List: flings	16:29:25.204	8	895154
+clamp	3	S1 List: flings	16:29:25.455	8	893058
+clamp	3	S1 List: flings	16:29:25.708	8	900789
+clamp	3	S1 List: flings	16:29:25.953	8	896520
+clamp	3	S1 List: flings	16:29:26.221	8	971116
+clamp	3	S1 List: flings	16:29:26.473	8	898673
+clamp	3	S1 List: flings	16:29:26.718	8	890270
+clamp	3	S1 List: flings	16:29:26.962	8	894001
+clamp	3	S1 List: flings	16:29:27.218	8	893443
+clamp	3	S1 List: flings	16:29:27.466	8	895308
+clamp	3	S1 List: flings	16:29:27.706	8	888558
+clamp	3	S1 List: flings	16:29:27.925	8	892097
+clamp	3	S1 List: flings	16:29:28.172	8	894058
+clamp	3	S1 List: flings	16:29:28.408	8	889482
+clamp	3	S1 List: flings	16:29:28.648	8	897193
+clamp	3	S1 List: flings	16:29:28.873	8	900097
+clamp	3	S1 List: flings	16:29:29.111	8	898904
+clamp	3	S1 List: flings	16:29:29.358	8	889558
+clamp	3	S1 List: flings	16:29:29.603	8	900501
+clamp	3	S2 Card feed: top	16:29:40.528	8	1400731
+clamp	3	S2 Card feed: top	16:29:40.835	8	1401328
+clamp	3	S2 Card feed: top	16:29:41.149	8	1402212
+clamp	3	S3 Stacked sheets: sheet	16:29:52.064	8	2352174
+clamp	3	S3 Stacked sheets: sheet	16:29:52.407	8	1590808
+clamp	3	S3 Stacked sheets: sheet	16:29:52.748	8	1589347
+clamp	3	S3 Stacked sheets: dialog	16:30:03.971	8	2187885
+clamp	3	S3 Stacked sheets: dialog	16:30:04.423	8	2185443
+clamp	3	S4 Text page: top	16:30:19.060	8	2358501
+clamp	3	S4 Text page: top	16:30:19.345	8	973866
+clamp	3	S4 Text page: top	16:30:19.612	8	969327
+clamp	3	S4 Text page: top	16:30:19.870	8	966500
+clamp	3	S4 Text page: top	16:30:20.107	8	927635
+clamp	3	S4 Text page: top	16:30:20.340	8	942577
+clamp	3	S4 Text page: top	16:30:20.569	8	950077
+clamp	3	S4 Text page: top	16:30:20.815	8	959924
+clamp	3	S4 Text page: top	16:30:23.303	8	497308
+clamp	3	S4 Text page: top	16:30:23.482	8	496789
+clamp	3	S4 Text page: top	16:30:23.657	8	516481
+clamp	3	S4 Text page: top	16:30:23.842	8	498751
+clamp	3	S4 Text page: top	16:30:24.027	8	497616
+clamp	3	S5 Form: no focus	16:30:34.873	8	418308
+clamp	3	S5 Form: no focus	16:30:35.037	8	417866
+clamp	3	S5 Form: no focus	16:30:35.205	8	421654
+clamp	3	S5 Form: no focus	16:30:35.370	8	404116
+clamp	3	S5 Form: no focus	16:30:35.537	8	403520
+clamp	3	S5 Form: no focus	16:30:35.701	8	411308
+clamp	3	S6 Small change: at rest	16:30:46.522	8	2313039
+clamp	3	S6 Small change: at rest	16:30:46.811	8	992654
+clamp	3	S6 Small change: at rest	16:30:47.065	8	943039
+clamp	3	S6 Small change: at rest	16:30:47.315	8	944635
+clamp	3	S6 Small change: at rest	16:30:47.571	8	918635
+clamp	3	S6 Small change: at rest	16:30:47.814	8	907193
+clamp	3	S6 Small change: at rest	16:30:48.030	8	899058
+clamp	3	S6 Small change: at rest	16:30:48.268	8	908058
+clamp	3	S6 Small change: at rest	16:30:50.825	8	1408155
+clamp	3	S6 Small change: at rest	16:30:51.148	8	1406635
+clamp	3	S6 Small change: at rest	16:30:51.471	8	1406405
+clamp	3	S6 Small change: at rest	16:30:53.217	8	1656327
+clamp	3	S7 Transition: feed	16:31:02.356	8	966231
+clamp	3	S7 Transition: feed	16:31:02.625	8	914655
+clamp	3	S7 Transition: feed	16:31:02.824	8	897058
+clamp	3	S7 Transition: feed	16:31:03.070	8	965559
+clamp	3	S7 Transition: feed	16:31:03.318	8	962424
+clamp	3	S7 Transition: feed	16:31:03.546	8	892270
+clamp	3	S7 Transition: feed	16:31:03.755	8	872039
+clamp	3	S7 Transition: feed	16:31:03.997	8	886328
+clamp	3	S7 Transition: feed	16:31:06.572	8	1408770
+clamp	3	S7 Transition: feed	16:31:06.890	8	1403866
+clamp	3	S7 Transition: feed	16:31:07.213	8	1406654
+clamp	3	S7 Transition: text page	16:31:17.984	8	2285924
+clamp	3	S7 Transition: text page	16:31:18.351	8	1593424
+clamp	3	S7 Transition: text page	16:31:18.635	8	1583809
+clamp	3	S7 Transition: text page	16:31:18.816	8	508039
+clamp	4	S1 List: flings	16:36:27.067	8	1438731
+clamp	4	S1 List: flings	16:36:27.287	8	688289
+clamp	4	S1 List: flings	16:36:27.469	8	694520
+clamp	4	S1 List: flings	16:36:27.651	8	685673
+clamp	4	S1 List: flings	16:36:27.825	8	683481
+clamp	4	S1 List: flings	16:36:28.009	8	692250
+clamp	4	S1 List: flings	16:36:28.185	8	688789
+clamp	4	S1 List: flings	16:36:28.366	8	691327
+clamp	4	S1 List: flings	16:36:28.548	8	693904
+clamp	4	S1 List: flings	16:36:28.729	8	670635
+clamp	4	S1 List: flings	16:36:28.947	8	682539
+clamp	4	S1 List: flings	16:36:29.140	8	668654
+clamp	4	S1 List: flings	16:36:29.333	8	651462
+clamp	4	S1 List: flings	16:36:29.527	8	670770
+clamp	4	S1 List: flings	16:36:29.709	8	654077
+clamp	4	S1 List: flings	16:36:29.890	8	682308
+clamp	4	S1 List: flings	16:36:30.077	8	689731
+clamp	4	S1 List: flings	16:36:30.257	8	681154
+clamp	4	S1 List: flings	16:36:30.433	8	692289
+clamp	4	S1 List: flings	16:36:30.611	8	684173
+clamp	4	S1 List: flings	16:36:30.820	8	673519
+clamp	4	S1 List: flings	16:36:30.996	8	690404
+clamp	4	S1 List: flings	16:36:31.184	8	660924
+clamp	4	S1 List: flings	16:36:31.364	8	684039
+clamp	4	S1 List: flings	16:36:31.541	8	689866
+clamp	4	S1 List: flings	16:36:31.723	8	682885
+clamp	4	S1 List: flings	16:36:31.912	8	683962
+clamp	4	S1 List: flings	16:36:32.090	8	679443
+clamp	4	S1 List: flings	16:36:32.274	8	675923
+clamp	4	S1 List: flings	16:36:32.459	8	684251
+clamp	4	S1 List: flings	16:36:32.683	8	682673
+clamp	4	S1 List: flings	16:36:32.857	8	685731
+clamp	4	S1 List: flings	16:36:33.039	8	685770
+clamp	4	S1 List: flings	16:36:33.230	8	700116
+clamp	4	S1 List: flings	16:36:33.417	8	667866
+clamp	4	S1 List: flings	16:36:33.589	8	689789
+clamp	4	S1 List: flings	16:36:33.778	8	672173
+clamp	4	S1 List: flings	16:36:33.961	8	677231
+clamp	4	S1 List: flings	16:36:34.147	8	678443
+clamp	4	S2 Card feed: top	16:36:44.784	8	1410078
+clamp	4	S2 Card feed: top	16:36:45.085	8	1406154
+clamp	4	S2 Card feed: top	16:36:45.390	8	1401520
+clamp	4	S3 Stacked sheets: sheet	16:36:56.304	8	1595462
+clamp	4	S3 Stacked sheets: sheet	16:36:56.640	8	1590462
+clamp	4	S3 Stacked sheets: dialog	16:37:07.730	8	2195789
+clamp	4	S3 Stacked sheets: dialog	16:37:08.165	8	2184174
+clamp	4	S4 Text page: top	16:37:22.820	8	977924
+clamp	4	S4 Text page: top	16:37:23.061	8	971597
+clamp	4	S4 Text page: top	16:37:23.288	8	980789
+clamp	4	S4 Text page: top	16:37:23.509	8	960597
+clamp	4	S4 Text page: top	16:37:23.725	8	932827
+clamp	4	S4 Text page: top	16:37:23.944	8	978116
+clamp	4	S4 Text page: top	16:37:24.158	8	948578
+clamp	4	S4 Text page: top	16:37:24.392	8	966481
+clamp	4	S4 Text page: top	16:37:26.792	8	741078
+clamp	4	S4 Text page: top	16:37:26.963	8	545962
+clamp	4	S4 Text page: top	16:37:27.133	8	510020
+clamp	4	S4 Text page: top	16:37:27.309	8	549231
+clamp	4	S4 Text page: top	16:37:27.478	8	510923
+clamp	4	S4 Text page: top	16:37:27.644	8	497289
+clamp	4	S5 Form: no focus	16:37:38.197	8	2366308
+clamp	4	S5 Form: no focus	16:37:38.355	8	402327
+clamp	4	S5 Form: no focus	16:37:38.520	8	407116
+clamp	4	S5 Form: no focus	16:37:38.688	8	413020
+clamp	4	S5 Form: no focus	16:37:38.852	8	412808
+clamp	4	S5 Form: no focus	16:37:39.020	8	411193
+clamp	4	S6 Small change: at rest	16:37:49.885	8	967135
+clamp	4	S6 Small change: at rest	16:37:50.103	8	939962
+clamp	4	S6 Small change: at rest	16:37:50.326	8	933558
+clamp	4	S6 Small change: at rest	16:37:50.545	8	933135
+clamp	4	S6 Small change: at rest	16:37:50.769	8	924173
+clamp	4	S6 Small change: at rest	16:37:50.979	8	901154
+clamp	4	S6 Small change: at rest	16:37:51.181	8	896366
+clamp	4	S6 Small change: at rest	16:37:51.397	8	897751
+clamp	4	S6 Small change: at rest	16:37:54.015	8	903078
+clamp	4	S6 Small change: at rest	16:37:54.324	8	1409789
+clamp	4	S6 Small change: at rest	16:37:54.629	8	1403828
+clamp	4	S6 Small change: at rest	16:37:54.945	8	1404462
+clamp	4	S6 Small change: at rest	16:37:57.215	8	1887250
+clamp	4	S7 Transition: feed	16:38:05.563	8	938289
+clamp	4	S7 Transition: feed	16:38:05.802	8	920616
+clamp	4	S7 Transition: feed	16:38:06.036	8	899885
+clamp	4	S7 Transition: feed	16:38:06.257	8	886789
+clamp	4	S7 Transition: feed	16:38:06.479	8	881654
+clamp	4	S7 Transition: feed	16:38:06.692	8	891827
+clamp	4	S7 Transition: feed	16:38:06.894	8	877174
+clamp	4	S7 Transition: feed	16:38:07.108	8	879116
+clamp	4	S7 Transition: feed	16:38:09.642	8	888943
+clamp	4	S7 Transition: feed	16:38:09.949	8	1406751
+clamp	4	S7 Transition: feed	16:38:10.259	8	1402885
+clamp	4	S7 Transition: feed	16:38:10.569	8	1409809
+clamp	4	S7 Transition: text page	16:38:21.291	8	2020635
+clamp	4	S7 Transition: text page	16:38:21.635	8	1587597
+clamp	4	S7 Transition: text page	16:38:21.831	8	502828
+clamp	4	S7 Transition: text page	16:38:21.997	8	505712
+clamp	5	S1 List: flings	16:43:29.724	8	622577
+clamp	5	S1 List: flings	16:43:29.889	8	717058
+clamp	5	S1 List: flings	16:43:30.069	8	695058
+clamp	5	S1 List: flings	16:43:30.255	8	681501
+clamp	5	S1 List: flings	16:43:30.447	8	665962
+clamp	5	S1 List: flings	16:43:30.646	8	655424
+clamp	5	S1 List: flings	16:43:30.833	8	683097
+clamp	5	S1 List: flings	16:43:31.018	8	684443
+clamp	5	S1 List: flings	16:43:31.206	8	685539
+clamp	5	S1 List: flings	16:43:31.448	8	685750
+clamp	5	S1 List: flings	16:43:31.632	8	684866
+clamp	5	S1 List: flings	16:43:31.816	8	679750
+clamp	5	S1 List: flings	16:43:32.004	8	685789
+clamp	5	S1 List: flings	16:43:32.185	8	676693
+clamp	5	S1 List: flings	16:43:32.369	8	695481
+clamp	5	S1 List: flings	16:43:32.553	8	696750
+clamp	5	S1 List: flings	16:43:32.733	8	690635
+clamp	5	S1 List: flings	16:43:32.920	8	685058
+clamp	5	S1 List: flings	16:43:33.096	8	693058
+clamp	5	S1 List: flings	16:43:33.325	8	688462
+clamp	5	S1 List: flings	16:43:33.509	8	704577
+clamp	5	S1 List: flings	16:43:33.695	8	679712
+clamp	5	S1 List: flings	16:43:33.876	8	683039
+clamp	5	S1 List: flings	16:43:34.047	8	712481
+clamp	5	S1 List: flings	16:43:34.224	8	692808
+clamp	5	S1 List: flings	16:43:34.406	8	679789
+clamp	5	S1 List: flings	16:43:34.588	8	674077
+clamp	5	S1 List: flings	16:43:34.776	8	683539
+clamp	5	S1 List: flings	16:43:34.959	8	691135
+clamp	5	S1 List: flings	16:43:35.180	8	696828
+clamp	5	S1 List: flings	16:43:35.359	8	692366
+clamp	5	S1 List: flings	16:43:35.550	8	676885
+clamp	5	S1 List: flings	16:43:35.736	8	679751
+clamp	5	S1 List: flings	16:43:35.922	8	686328
+clamp	5	S1 List: flings	16:43:36.112	8	675635
+clamp	5	S1 List: flings	16:43:36.303	8	665828
+clamp	5	S1 List: flings	16:43:36.486	8	678692
+clamp	5	S2 Card feed: top	16:43:47.045	8	988655
+clamp	5	S2 Card feed: top	16:43:47.346	8	1407597
+clamp	5	S2 Card feed: top	16:43:47.646	8	1405327
+clamp	5	S2 Card feed: top	16:43:47.955	8	1406001
+clamp	5	S3 Stacked sheets: sheet	16:43:58.556	8	1608712
+clamp	5	S3 Stacked sheets: sheet	16:43:58.884	8	1589212
+clamp	5	S3 Stacked sheets: sheet	16:43:59.219	8	1588058
+clamp	5	S3 Stacked sheets: dialog	16:44:09.920	8	2349135
+clamp	5	S3 Stacked sheets: dialog	16:44:10.352	8	2190308
+clamp	5	S3 Stacked sheets: dialog	16:44:10.795	8	2184789
+clamp	5	S4 Text page: top	16:44:25.220	8	1038616
+clamp	5	S4 Text page: top	16:44:25.512	8	979866
+clamp	5	S4 Text page: top	16:44:25.758	8	973905
+clamp	5	S4 Text page: top	16:44:25.991	8	946828
+clamp	5	S4 Text page: top	16:44:26.224	8	937058
+clamp	5	S4 Text page: top	16:44:26.460	8	954520
+clamp	5	S4 Text page: top	16:44:26.692	8	963154
+clamp	5	S4 Text page: top	16:44:26.934	8	973539
+clamp	5	S4 Text page: top	16:44:29.369	8	496097
+clamp	5	S4 Text page: top	16:44:29.543	8	497270
+clamp	5	S4 Text page: top	16:44:29.731	8	503597
+clamp	5	S4 Text page: top	16:44:29.917	8	497654
+clamp	5	S4 Text page: top	16:44:30.093	8	537501
+clamp	5	S5 Form: no focus	16:44:40.576	8	2369174
+clamp	5	S5 Form: no focus	16:44:40.748	8	420577
+clamp	5	S5 Form: no focus	16:44:40.912	8	419904
+clamp	5	S5 Form: no focus	16:44:41.079	8	412577
+clamp	5	S5 Form: no focus	16:44:41.242	8	401847
+clamp	5	S5 Form: no focus	16:44:41.410	8	402847
+clamp	5	S6 Small change: at rest	16:44:52.131	8	1040577
+clamp	5	S6 Small change: at rest	16:44:52.363	8	934808
+clamp	5	S6 Small change: at rest	16:44:52.595	8	974385
+clamp	5	S6 Small change: at rest	16:44:52.855	8	941904
+clamp	5	S6 Small change: at rest	16:44:53.092	8	926289
+clamp	5	S6 Small change: at rest	16:44:53.310	8	896251
+clamp	5	S6 Small change: at rest	16:44:53.528	8	893462
+clamp	5	S6 Small change: at rest	16:44:53.758	8	896866
+clamp	5	S6 Small change: at rest	16:44:56.183	8	891231
+clamp	5	S6 Small change: at rest	16:44:56.493	8	1407058
+clamp	5	S6 Small change: at rest	16:44:56.814	8	1405924
+clamp	5	S6 Small change: at rest	16:44:57.352	8	1408077
+clamp	5	S6 Small change: at rest	16:44:59.831	8	1747981
+clamp	5	S7 Transition: feed	16:45:07.593	8	2323962
+clamp	5	S7 Transition: feed	16:45:07.902	8	930193
+clamp	5	S7 Transition: feed	16:45:08.124	8	906828
+clamp	5	S7 Transition: feed	16:45:08.354	8	899212
+clamp	5	S7 Transition: feed	16:45:08.583	8	886520
+clamp	5	S7 Transition: feed	16:45:08.813	8	887097
+clamp	5	S7 Transition: feed	16:45:09.022	8	877174
+clamp	5	S7 Transition: feed	16:45:09.234	8	882808
+clamp	5	S7 Transition: feed	16:45:09.444	8	880520
+clamp	5	S7 Transition: feed	16:45:11.912	8	1410385
+clamp	5	S7 Transition: feed	16:45:12.225	8	1406731
+clamp	5	S7 Transition: feed	16:45:12.549	8	1408981
+clamp	5	S7 Transition: text page	16:45:23.204	8	2284385
+clamp	5	S7 Transition: text page	16:45:23.546	8	1589770
+clamp	5	S7 Transition: text page	16:45:23.816	8	1581558
+clamp	5	S7 Transition: text page	16:45:24.000	8	500000
+depth	1	S1 List: flings	16:17:34.861	8	638077
+depth	1	S1 List: flings	16:17:35.078	8	635577
+depth	1	S1 List: flings	16:17:35.277	8	626366
+depth	1	S1 List: flings	16:17:35.484	8	619558
+depth	1	S1 List: flings	16:17:35.693	8	620751
+depth	1	S1 List: flings	16:17:35.905	8	621924
+depth	1	S1 List: flings	16:17:36.115	8	617039
+depth	1	S1 List: flings	16:17:36.326	8	622770
+depth	1	S1 List: flings	16:17:36.503	8	618520
+depth	1	S1 List: flings	16:17:36.728	8	630751
+depth	1	S1 List: flings	16:17:36.948	8	684731
+depth	1	S1 List: flings	16:17:37.165	8	682077
+depth	1	S1 List: flings	16:17:37.388	8	704020
+depth	1	S1 List: flings	16:17:37.614	8	682885
+depth	1	S1 List: flings	16:17:37.836	8	685308
+depth	1	S1 List: flings	16:17:38.057	8	684174
+depth	1	S1 List: flings	16:17:38.255	8	680847
+depth	1	S1 List: flings	16:17:38.501	8	683385
+depth	1	S1 List: flings	16:17:38.716	8	683462
+depth	1	S1 List: flings	16:17:38.939	8	682693
+depth	1	S1 List: flings	16:17:39.161	8	682654
+depth	1	S1 List: flings	16:17:39.378	8	684212
+depth	1	S1 List: flings	16:17:39.605	8	683539
+depth	1	S1 List: flings	16:17:39.834	8	692250
+depth	1	S1 List: flings	16:17:40.041	8	688385
+depth	1	S1 List: flings	16:17:40.284	8	681924
+depth	1	S1 List: flings	16:17:40.513	8	694577
+depth	1	S1 List: flings	16:17:40.740	8	684405
+depth	1	S1 List: flings	16:17:40.964	8	692289
+depth	1	S1 List: flings	16:17:41.187	8	685155
+depth	1	S1 List: flings	16:17:41.403	8	678231
+depth	1	S1 List: flings	16:17:41.636	8	677885
+depth	1	S1 List: flings	16:17:41.859	8	680597
+depth	1	S2 Card feed: top	16:17:52.208	8	961289
+depth	1	S2 Card feed: top	16:17:52.441	8	736789
+depth	1	S2 Card feed: top	16:17:52.669	8	728135
+depth	1	S2 Card feed: top	16:17:52.880	8	732116
+depth	1	S2 Card feed: top	16:17:53.114	8	732020
+depth	1	S3 Stacked sheets: sheet	16:18:03.864	8	690827
+depth	1	S3 Stacked sheets: sheet	16:18:04.069	8	705596
+depth	1	S3 Stacked sheets: sheet	16:18:04.292	8	681462
+depth	1	S3 Stacked sheets: sheet	16:18:04.512	8	675270
+depth	1	S3 Stacked sheets: dialog	16:18:15.314	8	744308
+depth	1	S3 Stacked sheets: dialog	16:18:15.527	8	748020
+depth	1	S3 Stacked sheets: dialog	16:18:15.752	8	744347
+depth	1	S3 Stacked sheets: dialog	16:18:15.979	8	728193
+depth	1	S4 Text page: top	16:18:30.400	8	865828
+depth	1	S4 Text page: top	16:18:30.690	8	694789
+depth	1	S4 Text page: top	16:18:30.946	8	691558
+depth	1	S4 Text page: top	16:18:31.166	8	700866
+depth	1	S4 Text page: top	16:18:31.388	8	675423
+depth	1	S4 Text page: top	16:18:31.602	8	707539
+depth	1	S4 Text page: top	16:18:31.820	8	703827
+depth	1	S4 Text page: top	16:18:32.036	8	695058
+depth	1	S4 Text page: top	16:18:32.259	8	704232
+depth	1	S4 Text page: top	16:18:34.618	8	508750
+depth	1	S4 Text page: top	16:18:34.814	8	503712
+depth	1	S4 Text page: top	16:18:35.010	8	499750
+depth	1	S4 Text page: top	16:18:35.216	8	500404
+depth	1	S4 Text page: top	16:18:35.408	8	499462
+depth	1	S5 Form: no focus	16:18:46.133	8	367962
+depth	1	S5 Form: no focus	16:18:46.300	8	364769
+depth	1	S5 Form: no focus	16:18:46.463	8	365558
+depth	1	S5 Form: no focus	16:18:46.632	8	371847
+depth	1	S5 Form: no focus	16:18:46.796	8	367462
+depth	1	S5 Form: no focus	16:18:46.960	8	364654
+depth	1	S6 Small change: at rest	16:18:57.575	8	713751
+depth	1	S6 Small change: at rest	16:18:57.805	8	701693
+depth	1	S6 Small change: at rest	16:18:58.045	8	673885
+depth	1	S6 Small change: at rest	16:18:58.253	8	690616
+depth	1	S6 Small change: at rest	16:18:58.469	8	686731
+depth	1	S6 Small change: at rest	16:18:58.674	8	659635
+depth	1	S6 Small change: at rest	16:18:58.880	8	675308
+depth	1	S6 Small change: at rest	16:18:59.070	8	680943
+depth	1	S6 Small change: at rest	16:18:59.292	8	693193
+depth	1	S6 Small change: at rest	16:19:01.744	8	656578
+depth	1	S6 Small change: at rest	16:19:01.959	8	731096
+depth	1	S6 Small change: at rest	16:19:02.168	8	711500
+depth	1	S6 Small change: at rest	16:19:02.377	8	732000
+depth	1	S6 Small change: at rest	16:19:02.597	8	714904
+depth	1	S6 Small change: at rest	16:19:03.962	8	784500
+depth	1	S6 Small change: at rest	16:19:06.457	8	1548770
+depth	1	S7 Transition: feed	16:19:13.459	8	707539
+depth	1	S7 Transition: feed	16:19:13.693	8	638462
+depth	1	S7 Transition: feed	16:19:13.918	8	657366
+depth	1	S7 Transition: feed	16:19:14.145	8	687173
+depth	1	S7 Transition: feed	16:19:14.376	8	691135
+depth	1	S7 Transition: feed	16:19:14.593	8	688212
+depth	1	S7 Transition: feed	16:19:14.797	8	652424
+depth	1	S7 Transition: feed	16:19:15.000	8	683116
+depth	1	S7 Transition: feed	16:19:17.501	8	690308
+depth	1	S7 Transition: feed	16:19:17.715	8	729424
+depth	1	S7 Transition: feed	16:19:17.932	8	714539
+depth	1	S7 Transition: feed	16:19:18.144	8	720866
+depth	1	S7 Transition: feed	16:19:18.374	8	726077
+depth	1	S7 Transition: text page	16:19:29.089	8	693847
+depth	1	S7 Transition: text page	16:19:29.293	8	630597
+depth	1	S7 Transition: text page	16:19:29.522	8	658577
+depth	1	S7 Transition: text page	16:19:29.709	8	597154
+depth	1	S7 Transition: text page	16:19:29.907	8	500539
+depth	2	S1 List: flings	16:24:38.145	8	652827
+depth	2	S1 List: flings	16:24:38.347	8	628193
+depth	2	S1 List: flings	16:24:38.556	8	622404
+depth	2	S1 List: flings	16:24:38.766	8	618597
+depth	2	S1 List: flings	16:24:38.959	8	615789
+depth	2	S1 List: flings	16:24:39.175	8	679232
+depth	2	S1 List: flings	16:24:39.396	8	688155
+depth	2	S1 List: flings	16:24:39.622	8	684212
+depth	2	S1 List: flings	16:24:39.817	8	685423
+depth	2	S1 List: flings	16:24:40.065	8	684327
+depth	2	S1 List: flings	16:24:40.286	8	680924
+depth	2	S1 List: flings	16:24:40.513	8	691289
+depth	2	S1 List: flings	16:24:40.739	8	684020
+depth	2	S1 List: flings	16:24:40.962	8	693308
+depth	2	S1 List: flings	16:24:41.186	8	680635
+depth	2	S1 List: flings	16:24:41.402	8	682731
+depth	2	S1 List: flings	16:24:41.607	8	689212
+depth	2	S1 List: flings	16:24:41.864	8	692020
+depth	2	S1 List: flings	16:24:42.090	8	692616
+depth	2	S1 List: flings	16:24:42.310	8	681385
+depth	2	S1 List: flings	16:24:42.521	8	682597
+depth	2	S1 List: flings	16:24:42.751	8	683366
+depth	2	S1 List: flings	16:24:42.970	8	681135
+depth	2	S1 List: flings	16:24:43.191	8	689539
+depth	2	S1 List: flings	16:24:43.408	8	691327
+depth	2	S1 List: flings	16:24:43.623	8	684827
+depth	2	S1 List: flings	16:24:43.856	8	697096
+depth	2	S1 List: flings	16:24:44.071	8	694674
+depth	2	S1 List: flings	16:24:44.289	8	679135
+depth	2	S1 List: flings	16:24:44.516	8	689943
+depth	2	S1 List: flings	16:24:44.747	8	697673
+depth	2	S1 List: flings	16:24:44.973	8	679520
+depth	2	S1 List: flings	16:24:45.195	8	678750
+depth	2	S2 Card feed: top	16:24:56.209	8	741058
+depth	2	S2 Card feed: top	16:24:56.448	8	738116
+depth	2	S2 Card feed: top	16:24:56.677	8	738962
+depth	2	S2 Card feed: top	16:24:56.893	8	737154
+depth	2	S3 Stacked sheets: sheet	16:25:07.822	8	690250
+depth	2	S3 Stacked sheets: sheet	16:25:08.031	8	707616
+depth	2	S3 Stacked sheets: sheet	16:25:08.259	8	680251
+depth	2	S3 Stacked sheets: sheet	16:25:08.470	8	678155
+depth	2	S3 Stacked sheets: dialog	16:25:19.438	8	731289
+depth	2	S3 Stacked sheets: dialog	16:25:19.653	8	752962
+depth	2	S3 Stacked sheets: dialog	16:25:19.893	8	736789
+depth	2	S3 Stacked sheets: dialog	16:25:20.113	8	739347
+depth	2	S4 Text page: top	16:25:34.811	8	791462
+depth	2	S4 Text page: top	16:25:35.117	8	701943
+depth	2	S4 Text page: top	16:25:35.352	8	679751
+depth	2	S4 Text page: top	16:25:35.578	8	678558
+depth	2	S4 Text page: top	16:25:35.801	8	698424
+depth	2	S4 Text page: top	16:25:36.016	8	710039
+depth	2	S4 Text page: top	16:25:36.225	8	687616
+depth	2	S4 Text page: top	16:25:36.449	8	696385
+depth	2	S4 Text page: top	16:25:38.874	8	682847
+depth	2	S4 Text page: top	16:25:39.056	8	507789
+depth	2	S4 Text page: top	16:25:39.237	8	499404
+depth	2	S4 Text page: top	16:25:39.423	8	512231
+depth	2	S4 Text page: top	16:25:39.625	8	513866
+depth	2	S5 Form: no focus	16:25:50.506	8	613424
+depth	2	S5 Form: no focus	16:25:50.667	8	344289
+depth	2	S5 Form: no focus	16:25:50.836	8	352481
+depth	2	S5 Form: no focus	16:25:51.000	8	352885
+depth	2	S5 Form: no focus	16:25:51.169	8	358309
+depth	2	S5 Form: no focus	16:25:51.332	8	363770
+depth	2	S6 Small change: at rest	16:26:02.304	8	701924
+depth	2	S6 Small change: at rest	16:26:02.578	8	686847
+depth	2	S6 Small change: at rest	16:26:02.803	8	691116
+depth	2	S6 Small change: at rest	16:26:03.033	8	685596
+depth	2	S6 Small change: at rest	16:26:03.254	8	667616
+depth	2	S6 Small change: at rest	16:26:03.466	8	695808
+depth	2	S6 Small change: at rest	16:26:03.672	8	662558
+depth	2	S6 Small change: at rest	16:26:03.900	8	696789
+depth	2	S6 Small change: at rest	16:26:06.421	8	692866
+depth	2	S6 Small change: at rest	16:26:06.641	8	709193
+depth	2	S6 Small change: at rest	16:26:06.861	8	720347
+depth	2	S6 Small change: at rest	16:26:07.077	8	738750
+depth	2	S6 Small change: at rest	16:26:07.451	8	704616
+depth	2	S6 Small change: at rest	16:26:09.965	8	1514866
+depth	2	S7 Transition: feed	16:26:18.112	8	710366
+depth	2	S7 Transition: feed	16:26:18.361	8	669981
+depth	2	S7 Transition: feed	16:26:18.579	8	681154
+depth	2	S7 Transition: feed	16:26:18.804	8	693039
+depth	2	S7 Transition: feed	16:26:19.029	8	684020
+depth	2	S7 Transition: feed	16:26:19.242	8	690289
+depth	2	S7 Transition: feed	16:26:19.445	8	679404
+depth	2	S7 Transition: feed	16:26:19.669	8	678577
+depth	2	S7 Transition: feed	16:26:22.169	8	675174
+depth	2	S7 Transition: feed	16:26:22.391	8	737443
+depth	2	S7 Transition: feed	16:26:22.599	8	735616
+depth	2	S7 Transition: feed	16:26:22.831	8	735769
+depth	2	S7 Transition: feed	16:26:23.060	8	733885
+depth	2	S7 Transition: text page	16:26:33.772	8	686058
+depth	2	S7 Transition: text page	16:26:33.984	8	630750
+depth	2	S7 Transition: text page	16:26:34.185	8	662058
+depth	2	S7 Transition: text page	16:26:34.393	8	582885
+depth	2	S7 Transition: text page	16:26:34.601	8	540308
+depth	3	S1 List: flings	16:31:44.872	8	629520
+depth	3	S1 List: flings	16:31:45.068	8	624097
+depth	3	S1 List: flings	16:31:45.268	8	622174
+depth	3	S1 List: flings	16:31:45.476	8	621154
+depth	3	S1 List: flings	16:31:45.686	8	624135
+depth	3	S1 List: flings	16:31:45.891	8	629981
+depth	3	S1 List: flings	16:31:46.097	8	621501
+depth	3	S1 List: flings	16:31:46.304	8	620174
+depth	3	S1 List: flings	16:31:46.488	8	620520
+depth	3	S1 List: flings	16:31:46.735	8	626232
+depth	3	S1 List: flings	16:31:46.957	8	693424
+depth	3	S1 List: flings	16:31:47.181	8	686481
+depth	3	S1 List: flings	16:31:47.381	8	687846
+depth	3	S1 List: flings	16:31:47.609	8	694212
+depth	3	S1 List: flings	16:31:47.828	8	692385
+depth	3	S1 List: flings	16:31:48.042	8	694655
+depth	3	S1 List: flings	16:31:48.255	8	694924
+depth	3	S1 List: flings	16:31:48.506	8	689597
+depth	3	S1 List: flings	16:31:48.708	8	687616
+depth	3	S1 List: flings	16:31:48.923	8	684731
+depth	3	S1 List: flings	16:31:49.144	8	683020
+depth	3	S1 List: flings	16:31:49.361	8	681866
+depth	3	S1 List: flings	16:31:49.585	8	682674
+depth	3	S1 List: flings	16:31:49.816	8	685443
+depth	3	S1 List: flings	16:31:50.046	8	688827
+depth	3	S1 List: flings	16:31:50.273	8	682135
+depth	3	S1 List: flings	16:31:50.511	8	682173
+depth	3	S1 List: flings	16:31:50.728	8	680693
+depth	3	S1 List: flings	16:31:50.950	8	682231
+depth	3	S1 List: flings	16:31:51.179	8	677674
+depth	3	S1 List: flings	16:31:51.405	8	685981
+depth	3	S1 List: flings	16:31:51.616	8	686501
+depth	3	S1 List: flings	16:31:51.820	8	686116
+depth	3	S2 Card feed: top	16:32:02.764	8	949731
+depth	3	S2 Card feed: top	16:32:02.986	8	738577
+depth	3	S2 Card feed: top	16:32:03.204	8	717596
+depth	3	S2 Card feed: top	16:32:03.423	8	725001
+depth	3	S2 Card feed: top	16:32:03.636	8	735289
+depth	3	S3 Stacked sheets: sheet	16:32:14.289	8	711097
+depth	3	S3 Stacked sheets: sheet	16:32:14.490	8	697346
+depth	3	S3 Stacked sheets: sheet	16:32:14.701	8	678789
+depth	3	S3 Stacked sheets: sheet	16:32:14.920	8	682077
+depth	3	S3 Stacked sheets: sheet	16:32:15.138	8	677866
+depth	3	S3 Stacked sheets: dialog	16:32:26.073	8	749577
+depth	3	S3 Stacked sheets: dialog	16:32:26.302	8	750212
+depth	3	S3 Stacked sheets: dialog	16:32:26.536	8	728328
+depth	3	S3 Stacked sheets: dialog	16:32:26.773	8	727385
+depth	3	S4 Text page: top	16:32:41.524	8	696000
+depth	3	S4 Text page: top	16:32:41.773	8	684616
+depth	3	S4 Text page: top	16:32:41.987	8	687616
+depth	3	S4 Text page: top	16:32:42.211	8	687424
+depth	3	S4 Text page: top	16:32:42.418	8	703154
+depth	3	S4 Text page: top	16:32:42.634	8	706597
+depth	3	S4 Text page: top	16:32:42.840	8	706924
+depth	3	S4 Text page: top	16:32:43.045	8	706519
+depth	3	S4 Text page: top	16:32:45.484	8	513231
+depth	3	S4 Text page: top	16:32:45.672	8	499309
+depth	3	S4 Text page: top	16:32:45.846	8	499827
+depth	3	S4 Text page: top	16:32:46.037	8	499289
+depth	3	S4 Text page: top	16:32:46.228	8	500212
+depth	3	S5 Form: no focus	16:32:57.023	8	360635
+depth	3	S5 Form: no focus	16:32:57.185	8	361097
+depth	3	S5 Form: no focus	16:32:57.352	8	345154
+depth	3	S5 Form: no focus	16:32:57.518	8	345039
+depth	3	S5 Form: no focus	16:32:57.682	8	345250
+depth	3	S5 Form: no focus	16:32:57.848	8	345405
+depth	3	S6 Small change: at rest	16:33:08.508	8	715981
+depth	3	S6 Small change: at rest	16:33:08.764	8	692154
+depth	3	S6 Small change: at rest	16:33:09.046	8	698904
+depth	3	S6 Small change: at rest	16:33:09.271	8	691482
+depth	3	S6 Small change: at rest	16:33:09.474	8	666712
+depth	3	S6 Small change: at rest	16:33:09.675	8	682847
+depth	3	S6 Small change: at rest	16:33:09.885	8	705885
+depth	3	S6 Small change: at rest	16:33:10.090	8	712231
+depth	3	S6 Small change: at rest	16:33:10.321	8	687635
+depth	3	S6 Small change: at rest	16:33:12.781	8	699789
+depth	3	S6 Small change: at rest	16:33:13.007	8	734462
+depth	3	S6 Small change: at rest	16:33:13.237	8	732212
+depth	3	S6 Small change: at rest	16:33:13.473	8	721443
+depth	3	S6 Small change: at rest	16:33:14.088	8	716001
+depth	3	S6 Small change: at rest	16:33:16.588	8	1473154
+depth	3	S7 Transition: feed	16:33:24.512	8	705981
+depth	3	S7 Transition: feed	16:33:24.737	8	679962
+depth	3	S7 Transition: feed	16:33:24.956	8	682328
+depth	3	S7 Transition: feed	16:33:25.179	8	696712
+depth	3	S7 Transition: feed	16:33:25.393	8	688770
+depth	3	S7 Transition: feed	16:33:25.604	8	688539
+depth	3	S7 Transition: feed	16:33:25.805	8	687097
+depth	3	S7 Transition: feed	16:33:26.023	8	684635
+depth	3	S7 Transition: feed	16:33:28.515	8	699020
+depth	3	S7 Transition: feed	16:33:28.737	8	738520
+depth	3	S7 Transition: feed	16:33:28.955	8	735520
+depth	3	S7 Transition: feed	16:33:29.185	8	716770
+depth	3	S7 Transition: feed	16:33:29.417	8	736981
+depth	3	S7 Transition: text page	16:33:40.003	8	694308
+depth	3	S7 Transition: text page	16:33:40.216	8	633405
+depth	3	S7 Transition: text page	16:33:40.420	8	668270
+depth	3	S7 Transition: text page	16:33:40.639	8	605924
+depth	3	S7 Transition: text page	16:33:40.829	8	499827
+depth	4	S1 List: flings	16:38:47.771	8	636116
+depth	4	S1 List: flings	16:38:47.975	8	620654
+depth	4	S1 List: flings	16:38:48.166	8	620039
+depth	4	S1 List: flings	16:38:48.370	8	620231
+depth	4	S1 List: flings	16:38:48.588	8	620424
+depth	4	S1 List: flings	16:38:48.806	8	685289
+depth	4	S1 List: flings	16:38:49.025	8	680270
+depth	4	S1 List: flings	16:38:49.245	8	691481
+depth	4	S1 List: flings	16:38:49.460	8	686866
+depth	4	S1 List: flings	16:38:49.687	8	693751
+depth	4	S1 List: flings	16:38:49.904	8	690827
+depth	4	S1 List: flings	16:38:50.128	8	691712
+depth	4	S1 List: flings	16:38:50.341	8	700346
+depth	4	S1 List: flings	16:38:50.569	8	693155
+depth	4	S1 List: flings	16:38:50.788	8	697597
+depth	4	S1 List: flings	16:38:51.020	8	684962
+depth	4	S1 List: flings	16:38:51.201	8	677847
+depth	4	S1 List: flings	16:38:51.433	8	691328
+depth	4	S1 List: flings	16:38:51.652	8	696673
+depth	4	S1 List: flings	16:38:51.871	8	681559
+depth	4	S1 List: flings	16:38:52.096	8	681231
+depth	4	S1 List: flings	16:38:52.313	8	690943
+depth	4	S1 List: flings	16:38:52.540	8	702789
+depth	4	S1 List: flings	16:38:52.752	8	687539
+depth	4	S1 List: flings	16:38:52.967	8	701424
+depth	4	S1 List: flings	16:38:53.193	8	692923
+depth	4	S1 List: flings	16:38:53.406	8	681789
+depth	4	S1 List: flings	16:38:53.632	8	684500
+depth	4	S1 List: flings	16:38:53.849	8	680712
+depth	4	S1 List: flings	16:38:54.078	8	687212
+depth	4	S1 List: flings	16:38:54.303	8	692654
+depth	4	S1 List: flings	16:38:54.527	8	679500
+depth	4	S1 List: flings	16:38:54.755	8	682020
+depth	4	S2 Card feed: top	16:39:05.361	8	766635
+depth	4	S2 Card feed: top	16:39:05.586	8	722385
+depth	4	S2 Card feed: top	16:39:05.810	8	705212
+depth	4	S2 Card feed: top	16:39:06.043	8	723327
+depth	4	S3 Stacked sheets: sheet	16:39:16.828	8	704058
+depth	4	S3 Stacked sheets: sheet	16:39:17.030	8	690481
+depth	4	S3 Stacked sheets: sheet	16:39:17.247	8	695212
+depth	4	S3 Stacked sheets: sheet	16:39:17.475	8	689212
+depth	4	S3 Stacked sheets: dialog	16:39:28.249	8	724674
+depth	4	S3 Stacked sheets: dialog	16:39:28.434	8	730116
+depth	4	S3 Stacked sheets: dialog	16:39:28.626	8	737654
+depth	4	S3 Stacked sheets: dialog	16:39:28.821	8	732558
+depth	4	S3 Stacked sheets: dialog	16:39:29.010	8	731616
+depth	4	S4 Text page: top	16:39:43.486	8	705866
+depth	4	S4 Text page: top	16:39:43.682	8	706712
+depth	4	S4 Text page: top	16:39:43.862	8	708443
+depth	4	S4 Text page: top	16:39:44.048	8	715885
+depth	4	S4 Text page: top	16:39:44.236	8	693904
+depth	4	S4 Text page: top	16:39:44.418	8	707808
+depth	4	S4 Text page: top	16:39:44.606	8	680135
+depth	4	S4 Text page: top	16:39:44.787	8	723981
+depth	4	S4 Text page: top	16:39:44.965	8	763097
+depth	4	S4 Text page: top	16:39:45.147	8	724789
+depth	4	S4 Text page: top	16:39:47.598	8	710174
+depth	4	S4 Text page: top	16:39:47.763	8	498693
+depth	4	S4 Text page: top	16:39:47.928	8	499020
+depth	4	S4 Text page: top	16:39:48.094	8	498789
+depth	4	S4 Text page: top	16:39:48.259	8	498212
+depth	4	S4 Text page: top	16:39:48.424	8	499308
+depth	4	S5 Form: no focus	16:39:59.205	8	346577
+depth	4	S5 Form: no focus	16:39:59.367	8	344000
+depth	4	S5 Form: no focus	16:39:59.534	8	344347
+depth	4	S5 Form: no focus	16:39:59.700	8	345270
+depth	4	S5 Form: no focus	16:39:59.863	8	345635
+depth	4	S5 Form: no focus	16:40:00.032	8	345270
+depth	4	S6 Small change: at rest	16:40:10.768	8	719001
+depth	4	S6 Small change: at rest	16:40:10.951	8	713731
+depth	4	S6 Small change: at rest	16:40:11.143	8	680289
+depth	4	S6 Small change: at rest	16:40:11.330	8	685308
+depth	4	S6 Small change: at rest	16:40:11.530	8	682732
+depth	4	S6 Small change: at rest	16:40:11.722	8	674193
+depth	4	S6 Small change: at rest	16:40:11.902	8	692847
+depth	4	S6 Small change: at rest	16:40:12.090	8	699270
+depth	4	S6 Small change: at rest	16:40:12.282	8	692789
+depth	4	S6 Small change: at rest	16:40:12.469	8	685135
+depth	4	S6 Small change: at rest	16:40:14.944	8	702500
+depth	4	S6 Small change: at rest	16:40:15.145	8	710558
+depth	4	S6 Small change: at rest	16:40:15.348	8	706732
+depth	4	S6 Small change: at rest	16:40:15.531	8	735770
+depth	4	S6 Small change: at rest	16:40:15.721	8	721520
+depth	4	S6 Small change: at rest	16:40:17.338	8	1080616
+depth	4	S6 Small change: at rest	16:40:19.838	8	1521443
+depth	4	S7 Transition: feed	16:40:26.369	8	703424
+depth	4	S7 Transition: feed	16:40:26.555	8	724558
+depth	4	S7 Transition: feed	16:40:26.740	8	697020
+depth	4	S7 Transition: feed	16:40:26.922	8	696828
+depth	4	S7 Transition: feed	16:40:27.107	8	694135
+depth	4	S7 Transition: feed	16:40:27.297	8	713405
+depth	4	S7 Transition: feed	16:40:27.477	8	695904
+depth	4	S7 Transition: feed	16:40:27.660	8	692097
+depth	4	S7 Transition: feed	16:40:27.834	8	693635
+depth	4	S7 Transition: feed	16:40:28.014	8	709885
+depth	4	S7 Transition: feed	16:40:28.203	8	671616
+depth	4	S7 Transition: feed	16:40:30.633	8	727693
+depth	4	S7 Transition: feed	16:40:30.823	8	723347
+depth	4	S7 Transition: feed	16:40:31.025	8	719770
+depth	4	S7 Transition: feed	16:40:31.223	8	721924
+depth	4	S7 Transition: feed	16:40:31.416	8	731366
+depth	4	S7 Transition: text page	16:40:42.131	8	714846
+depth	4	S7 Transition: text page	16:40:42.324	8	657366
+depth	4	S7 Transition: text page	16:40:42.515	8	668135
+depth	4	S7 Transition: text page	16:40:42.703	8	664846
+depth	4	S7 Transition: text page	16:40:42.868	8	508347
+depth	4	S7 Transition: text page	16:40:43.032	8	508712
+depth	5	S1 List: flings	16:45:49.868	8	636039
+depth	5	S1 List: flings	16:45:50.064	8	633116
+depth	5	S1 List: flings	16:45:50.260	8	638000
+depth	5	S1 List: flings	16:45:50.447	8	626058
+depth	5	S1 List: flings	16:45:50.645	8	629327
+depth	5	S1 List: flings	16:45:50.860	8	641539
+depth	5	S1 List: flings	16:45:51.087	8	690597
+depth	5	S1 List: flings	16:45:51.318	8	682000
+depth	5	S1 List: flings	16:45:51.524	8	682251
+depth	5	S1 List: flings	16:45:51.786	8	681635
+depth	5	S1 List: flings	16:45:52.014	8	683501
+depth	5	S1 List: flings	16:45:52.237	8	688212
+depth	5	S1 List: flings	16:45:52.462	8	691712
+depth	5	S1 List: flings	16:45:52.687	8	685116
+depth	5	S1 List: flings	16:45:52.906	8	691443
+depth	5	S1 List: flings	16:45:53.129	8	684270
+depth	5	S1 List: flings	16:45:53.341	8	684750
+depth	5	S1 List: flings	16:45:53.563	8	686847
+depth	5	S1 List: flings	16:45:53.791	8	692962
+depth	5	S1 List: flings	16:45:54.015	8	688039
+depth	5	S1 List: flings	16:45:54.232	8	681847
+depth	5	S1 List: flings	16:45:54.452	8	682366
+depth	5	S1 List: flings	16:45:54.678	8	681174
+depth	5	S1 List: flings	16:45:54.902	8	680943
+depth	5	S1 List: flings	16:45:55.119	8	684731
+depth	5	S1 List: flings	16:45:55.353	8	692308
+depth	5	S1 List: flings	16:45:55.581	8	691251
+depth	5	S1 List: flings	16:45:55.796	8	688366
+depth	5	S1 List: flings	16:45:56.026	8	690827
+depth	5	S1 List: flings	16:45:56.256	8	682865
+depth	5	S1 List: flings	16:45:56.489	8	686750
+depth	5	S1 List: flings	16:45:56.704	8	682347
+depth	5	S1 List: flings	16:45:56.930	8	679193
+depth	5	S2 Card feed: top	16:46:07.521	8	708308
+depth	5	S2 Card feed: top	16:46:07.753	8	741539
+depth	5	S2 Card feed: top	16:46:07.980	8	738154
+depth	5	S2 Card feed: top	16:46:08.206	8	727423
+depth	5	S2 Card feed: top	16:46:08.433	8	731981
+depth	5	S3 Stacked sheets: sheet	16:46:18.988	8	726731
+depth	5	S3 Stacked sheets: sheet	16:46:19.210	8	687232
+depth	5	S3 Stacked sheets: sheet	16:46:19.414	8	692539
+depth	5	S3 Stacked sheets: sheet	16:46:19.636	8	687443
+depth	5	S3 Stacked sheets: sheet	16:46:19.840	8	683231
+depth	5	S3 Stacked sheets: dialog	16:46:30.574	8	769039
+depth	5	S3 Stacked sheets: dialog	16:46:30.785	8	727885
+depth	5	S3 Stacked sheets: dialog	16:46:31.016	8	734616
+depth	5	S3 Stacked sheets: dialog	16:46:31.248	8	728308
+depth	5	S4 Text page: top	16:46:45.636	8	764308
+depth	5	S4 Text page: top	16:46:45.961	8	705058
+depth	5	S4 Text page: top	16:46:46.183	8	689885
+depth	5	S4 Text page: top	16:46:46.402	8	692270
+depth	5	S4 Text page: top	16:46:46.605	8	696423
+depth	5	S4 Text page: top	16:46:46.807	8	703924
+depth	5	S4 Text page: top	16:46:47.015	8	709058
+depth	5	S4 Text page: top	16:46:47.225	8	701770
+depth	5	S4 Text page: top	16:46:47.454	8	698462
+depth	5	S4 Text page: top	16:46:49.887	8	511962
+depth	5	S4 Text page: top	16:46:50.088	8	502924
+depth	5	S4 Text page: top	16:46:50.267	8	499462
+depth	5	S4 Text page: top	16:46:50.450	8	507693
+depth	5	S4 Text page: top	16:46:50.640	8	499693
+depth	5	S5 Form: no focus	16:47:01.336	8	361732
+depth	5	S5 Form: no focus	16:47:01.504	8	363289
+depth	5	S5 Form: no focus	16:47:01.669	8	344712
+depth	5	S5 Form: no focus	16:47:01.836	8	344558
+depth	5	S5 Form: no focus	16:47:02.001	8	344424
+depth	5	S5 Form: no focus	16:47:02.166	8	345828
+depth	5	S6 Small change: at rest	16:47:12.924	8	693616
+depth	5	S6 Small change: at rest	16:47:13.182	8	691404
+depth	5	S6 Small change: at rest	16:47:13.407	8	702404
+depth	5	S6 Small change: at rest	16:47:13.621	8	683770
+depth	5	S6 Small change: at rest	16:47:13.836	8	674558
+depth	5	S6 Small change: at rest	16:47:14.046	8	687058
+depth	5	S6 Small change: at rest	16:47:14.252	8	672597
+depth	5	S6 Small change: at rest	16:47:14.476	8	671366
+depth	5	S6 Small change: at rest	16:47:16.862	8	690289
+depth	5	S6 Small change: at rest	16:47:17.071	8	709193
+depth	5	S6 Small change: at rest	16:47:17.273	8	711347
+depth	5	S6 Small change: at rest	16:47:17.488	8	738770
+depth	5	S6 Small change: at rest	16:47:17.708	8	706020
+depth	5	S6 Small change: at rest	16:47:19.583	8	1106673
+depth	5	S7 Transition: feed	16:47:28.213	8	700616
+depth	5	S7 Transition: feed	16:47:28.499	8	684616
+depth	5	S7 Transition: feed	16:47:28.731	8	685289
+depth	5	S7 Transition: feed	16:47:28.956	8	690174
+depth	5	S7 Transition: feed	16:47:29.179	8	686327
+depth	5	S7 Transition: feed	16:47:29.387	8	689308
+depth	5	S7 Transition: feed	16:47:29.576	8	684077
+depth	5	S7 Transition: feed	16:47:29.797	8	691309
+depth	5	S7 Transition: feed	16:47:30.010	8	663443
+depth	5	S7 Transition: feed	16:47:32.545	8	742193
+depth	5	S7 Transition: feed	16:47:32.771	8	720654
+depth	5	S7 Transition: feed	16:47:33.000	8	735789
+depth	5	S7 Transition: feed	16:47:33.228	8	737520
+depth	5	S7 Transition: text page	16:47:44.085	8	646674
+depth	5	S7 Transition: text page	16:47:44.298	8	669481
+depth	5	S7 Transition: text page	16:47:44.520	8	663770
+depth	5	S7 Transition: text page	16:47:44.707	8	508231
+passes32	1	Calibration: plain quad: full surface	16:49:16.536	32	1104327
+passes32	1	Calibration: plain quad: full surface	16:49:17.358	32	1077097
+passes32	1	Calibration: plain quad: full surface	16:49:20.374	32	1098001
+passes32	1	Calibration: plain quad: full surface	16:49:21.202	32	1069154
+passes32	1	Calibration: plain quad: full surface	16:49:24.208	32	1019231
+passes32	1	Calibration: plain quad: full surface	16:49:25.021	32	1037116
+passes32	1	Calibration: plain quad: full surface	16:49:25.830	32	1031597
+passes32	1	Calibration: plain quad: full surface	16:49:28.859	32	1056981
+passes32	1	Calibration: plain quad: full surface	16:49:29.692	32	1089308
+passes32	1	Calibration: plain quad: full surface	16:49:32.463	32	1091424
+passes32	1	Calibration: plain quad: full surface	16:49:32.818	32	397750
+passes32	1	Calibration: plain quad: full surface	16:49:33.177	32	399309
+passes32	1	Calibration: shadow: full surface	16:49:44.093	32	1083058
+passes32	1	Calibration: shadow: full surface	16:49:44.931	32	1088193
+passes32	1	Calibration: shadow: full surface	16:49:45.743	32	1047174
+passes32	1	Calibration: shadow: full surface	16:49:48.797	32	1162808
+passes32	1	Calibration: empty: full surface	16:49:59.568	32	1159962
+passes32	1	Calibration: empty: full surface	16:50:00.381	32	1038289
+passes32	1	Calibration: empty: full surface	16:50:03.088	32	182020
+passes32	1	Calibration: empty: full surface	16:50:03.314	32	159789
+passes32	1	Calibration: empty: full surface	16:50:03.580	32	203385
+passes32	1	Calibration: empty: full surface	16:50:03.816	32	197789
+passes32	2	Calibration: plain quad: full surface	16:51:31.973	32	1107385
+passes32	2	Calibration: plain quad: full surface	16:51:32.837	32	1094808
+passes32	2	Calibration: plain quad: full surface	16:51:35.899	32	1107231
+passes32	2	Calibration: plain quad: full surface	16:51:36.745	32	1075231
+passes32	2	Calibration: plain quad: full surface	16:51:37.573	32	1038116
+passes32	2	Calibration: plain quad: full surface	16:51:40.637	32	1043116
+passes32	2	Calibration: plain quad: full surface	16:51:41.451	32	1033520
+passes32	2	Calibration: plain quad: full surface	16:51:44.457	32	1058866
+passes32	2	Calibration: plain quad: full surface	16:51:45.304	32	1078981
+passes32	2	Calibration: plain quad: full surface	16:51:48.233	32	1091943
+passes32	2	Calibration: plain quad: full surface	16:51:48.595	32	406366
+passes32	2	Calibration: plain quad: full surface	16:51:48.937	32	399616
+passes32	2	Calibration: shadow: full surface	16:52:00.549	32	1090251
+passes32	2	Calibration: shadow: full surface	16:52:01.360	32	1052981
+passes32	2	Calibration: shadow: full surface	16:52:04.453	32	1158078
+passes32	2	Calibration: empty: full surface	16:52:15.527	32	1161328
+passes32	2	Calibration: empty: full surface	16:52:16.335	32	1054847
+passes32	2	Calibration: empty: full surface	16:52:19.237	32	1018385
+passes32	2	Calibration: empty: full surface	16:52:19.519	32	229000
+passes32	2	Calibration: empty: full surface	16:52:19.786	32	204212
+passes32	2	Calibration: empty: full surface	16:52:20.047	32	208174
+passes32	3	Calibration: plain quad: full surface	16:53:49.151	32	1082366
+passes32	3	Calibration: plain quad: full surface	16:53:49.984	32	1079655
+passes32	3	Calibration: plain quad: full surface	16:53:53.068	32	1089847
+passes32	3	Calibration: plain quad: full surface	16:53:53.901	32	1078347
+passes32	3	Calibration: plain quad: full surface	16:53:54.701	32	1022539
+passes32	3	Calibration: plain quad: full surface	16:53:57.775	32	1034539
+passes32	3	Calibration: plain quad: full surface	16:53:58.585	32	1031673
+passes32	3	Calibration: plain quad: full surface	16:54:01.617	32	1058885
+passes32	3	Calibration: plain quad: full surface	16:54:02.455	32	1051924
+passes32	3	Calibration: plain quad: full surface	16:54:05.474	32	1087500
+passes32	3	Calibration: plain quad: full surface	16:54:05.827	32	393924
+passes32	3	Calibration: plain quad: full surface	16:54:06.188	32	408019
+passes32	3	Calibration: shadow: full surface	16:54:17.797	32	1087769
+passes32	3	Calibration: shadow: full surface	16:54:18.608	32	1052405
+passes32	3	Calibration: shadow: full surface	16:54:21.632	32	1060135
+passes32	3	Calibration: empty: full surface	16:54:33.576	32	1075866
+passes32	3	Calibration: empty: full surface	16:54:36.629	32	1017155
+passes32	3	Calibration: empty: full surface	16:54:36.850	32	155404
+passes32	3	Calibration: empty: full surface	16:54:37.088	32	182597
+passes32	3	Calibration: empty: full surface	16:54:37.339	32	203328
+passes8	1	Calibration: plain quad: full surface	16:48:08.042	8	1102308
+passes8	1	Calibration: plain quad: full surface	16:48:08.360	8	1110462
+passes8	1	Calibration: plain quad: full surface	16:48:08.627	8	1107866
+passes8	1	Calibration: plain quad: full surface	16:48:08.915	8	1204693
+passes8	1	Calibration: plain quad: full surface	16:48:09.171	8	1073135
+passes8	1	Calibration: plain quad: full surface	16:48:09.424	8	1089096
+passes8	1	Calibration: plain quad: full surface	16:48:09.695	8	1095251
+passes8	1	Calibration: plain quad: full surface	16:48:12.215	8	1093597
+passes8	1	Calibration: plain quad: full surface	16:48:12.536	8	1072193
+passes8	1	Calibration: plain quad: full surface	16:48:12.794	8	1077020
+passes8	1	Calibration: plain quad: full surface	16:48:13.051	8	1083904
+passes8	1	Calibration: plain quad: full surface	16:48:13.296	8	1045635
+passes8	1	Calibration: plain quad: full surface	16:48:13.537	8	1011789
+passes8	1	Calibration: plain quad: full surface	16:48:13.782	8	1015597
+passes8	1	Calibration: plain quad: full surface	16:48:16.318	8	1025866
+passes8	1	Calibration: plain quad: full surface	16:48:16.647	8	1066539
+passes8	1	Calibration: plain quad: full surface	16:48:16.911	8	1029308
+passes8	1	Calibration: plain quad: full surface	16:48:17.161	8	1025424
+passes8	1	Calibration: plain quad: full surface	16:48:17.428	8	1057482
+passes8	1	Calibration: plain quad: full surface	16:48:17.675	8	1030116
+passes8	1	Calibration: plain quad: full surface	16:48:17.938	8	1040616
+passes8	1	Calibration: plain quad: full surface	16:48:20.425	8	1034020
+passes8	1	Calibration: plain quad: full surface	16:48:20.749	8	1098404
+passes8	1	Calibration: plain quad: full surface	16:48:21.014	8	1043405
+passes8	1	Calibration: plain quad: full surface	16:48:21.268	8	1045943
+passes8	1	Calibration: plain quad: full surface	16:48:21.527	8	1091770
+passes8	1	Calibration: plain quad: full surface	16:48:21.792	8	1092789
+passes8	1	Calibration: plain quad: full surface	16:48:22.055	8	1089981
+passes8	1	Calibration: plain quad: full surface	16:48:24.545	8	1095462
+passes8	1	Calibration: plain quad: full surface	16:48:24.717	8	526154
+passes8	1	Calibration: plain quad: full surface	16:48:24.929	8	779655
+passes8	1	Calibration: plain quad: full surface	16:48:25.148	8	870751
+passes8	1	Calibration: plain quad: full surface	16:48:25.346	8	670135
+passes8	1	Calibration: shadow: full surface	16:48:36.335	8	1092866
+passes8	1	Calibration: shadow: full surface	16:48:36.599	8	1090058
+passes8	1	Calibration: shadow: full surface	16:48:36.866	8	1086981
+passes8	1	Calibration: shadow: full surface	16:48:37.133	8	1068212
+passes8	1	Calibration: shadow: full surface	16:48:37.381	8	1030866
+passes8	1	Calibration: shadow: full surface	16:48:37.628	8	1051981
+passes8	1	Calibration: shadow: full surface	16:48:37.887	8	1059597
+passes8	1	Calibration: shadow: full surface	16:48:40.431	8	1158924
+passes8	1	Calibration: shadow: full surface	16:48:40.694	8	1155001
+passes8	1	Calibration: shadow: full surface	16:48:40.969	8	1157366
+passes8	1	Calibration: shadow: full surface	16:48:41.240	8	1152366
+passes8	1	Calibration: empty: full surface	16:48:51.875	8	1091077
+passes8	1	Calibration: empty: full surface	16:48:52.169	8	1083308
+passes8	1	Calibration: empty: full surface	16:48:52.420	8	1038058
+passes8	1	Calibration: empty: full surface	16:48:52.668	8	1020481
+passes8	1	Calibration: empty: full surface	16:48:52.911	8	1020039
+passes8	1	Calibration: empty: full surface	16:48:55.388	8	223231
+passes8	1	Calibration: empty: full surface	16:48:55.553	8	223750
+passes8	1	Calibration: empty: full surface	16:48:55.720	8	229385
+passes8	1	Calibration: empty: full surface	16:48:55.884	8	229519
+passes8	1	Calibration: empty: full surface	16:48:56.051	8	229538
+passes8	1	Calibration: empty: full surface	16:48:56.216	8	229193
+passes8	2	Calibration: plain quad: full surface	16:50:22.995	8	1097750
+passes8	2	Calibration: plain quad: full surface	16:50:23.278	8	1108559
+passes8	2	Calibration: plain quad: full surface	16:50:23.556	8	1212751
+passes8	2	Calibration: plain quad: full surface	16:50:23.847	8	1232154
+passes8	2	Calibration: plain quad: full surface	16:50:24.111	8	1123731
+passes8	2	Calibration: plain quad: full surface	16:50:24.355	8	1086616
+passes8	2	Calibration: plain quad: full surface	16:50:24.641	8	1217924
+passes8	2	Calibration: plain quad: full surface	16:50:27.270	8	1113616
+passes8	2	Calibration: plain quad: full surface	16:50:27.593	8	1071635
+passes8	2	Calibration: plain quad: full surface	16:50:27.870	8	1152135
+passes8	2	Calibration: plain quad: full surface	16:50:28.145	8	1094308
+passes8	2	Calibration: plain quad: full surface	16:50:28.400	8	1040443
+passes8	2	Calibration: plain quad: full surface	16:50:28.643	8	1022231
+passes8	2	Calibration: plain quad: full surface	16:50:28.915	8	1072654
+passes8	2	Calibration: plain quad: full surface	16:50:31.407	8	1041077
+passes8	2	Calibration: plain quad: full surface	16:50:31.719	8	1053116
+passes8	2	Calibration: plain quad: full surface	16:50:31.983	8	1031674
+passes8	2	Calibration: plain quad: full surface	16:50:32.254	8	1055827
+passes8	2	Calibration: plain quad: full surface	16:50:32.506	8	1036327
+passes8	2	Calibration: plain quad: full surface	16:50:32.745	8	1034039
+passes8	2	Calibration: plain quad: full surface	16:50:32.985	8	1030981
+passes8	2	Calibration: plain quad: full surface	16:50:35.508	8	1054231
+passes8	2	Calibration: plain quad: full surface	16:50:35.795	8	1103193
+passes8	2	Calibration: plain quad: full surface	16:50:36.047	8	1046289
+passes8	2	Calibration: plain quad: full surface	16:50:36.289	8	1039232
+passes8	2	Calibration: plain quad: full surface	16:50:36.569	8	1159155
+passes8	2	Calibration: plain quad: full surface	16:50:36.840	8	1119501
+passes8	2	Calibration: plain quad: full surface	16:50:37.108	8	1123174
+passes8	2	Calibration: plain quad: full surface	16:50:37.379	8	1101654
+passes8	2	Calibration: plain quad: full surface	16:50:39.807	8	631404
+passes8	2	Calibration: plain quad: full surface	16:50:40.004	8	661001
+passes8	2	Calibration: plain quad: full surface	16:50:40.214	8	804674
+passes8	2	Calibration: plain quad: full surface	16:50:40.408	8	700078
+passes8	2	Calibration: plain quad: full surface	16:50:40.607	8	666308
+passes8	2	Calibration: shadow: full surface	16:50:51.453	8	1119154
+passes8	2	Calibration: shadow: full surface	16:50:51.724	8	1139539
+passes8	2	Calibration: shadow: full surface	16:50:51.995	8	1085981
+passes8	2	Calibration: shadow: full surface	16:50:52.265	8	1076924
+passes8	2	Calibration: shadow: full surface	16:50:52.502	8	1035597
+passes8	2	Calibration: shadow: full surface	16:50:52.753	8	1050827
+passes8	2	Calibration: shadow: full surface	16:50:53.017	8	1063212
+passes8	2	Calibration: shadow: full surface	16:50:55.548	8	1159732
+passes8	2	Calibration: shadow: full surface	16:50:55.815	8	1155731
+passes8	2	Calibration: shadow: full surface	16:50:56.083	8	1159558
+passes8	2	Calibration: shadow: full surface	16:50:56.348	8	1155039
+passes8	2	Calibration: empty: full surface	16:51:07.180	8	1104250
+passes8	2	Calibration: empty: full surface	16:51:07.449	8	1157655
+passes8	2	Calibration: empty: full surface	16:51:07.713	8	1044058
+passes8	2	Calibration: empty: full surface	16:51:07.973	8	1033693
+passes8	2	Calibration: empty: full surface	16:51:10.637	8	1025789
+passes8	2	Calibration: empty: full surface	16:51:10.799	8	213251
+passes8	2	Calibration: empty: full surface	16:51:10.964	8	208597
+passes8	2	Calibration: empty: full surface	16:51:11.131	8	204866
+passes8	2	Calibration: empty: full surface	16:51:11.296	8	205020
+passes8	2	Calibration: empty: full surface	16:51:11.461	8	204827
+passes8	2	Calibration: empty: full surface	16:51:11.628	8	205212
+passes8	3	Calibration: plain quad: full surface	16:52:40.191	8	1084674
+passes8	3	Calibration: plain quad: full surface	16:52:40.493	8	1103539
+passes8	3	Calibration: plain quad: full surface	16:52:40.763	8	1092904
+passes8	3	Calibration: plain quad: full surface	16:52:41.046	8	1107635
+passes8	3	Calibration: plain quad: full surface	16:52:41.324	8	1079424
+passes8	3	Calibration: plain quad: full surface	16:52:41.571	8	1084231
+passes8	3	Calibration: plain quad: full surface	16:52:41.834	8	1095616
+passes8	3	Calibration: plain quad: full surface	16:52:44.369	8	1095212
+passes8	3	Calibration: plain quad: full surface	16:52:44.684	8	1077116
+passes8	3	Calibration: plain quad: full surface	16:52:44.976	8	1088463
+passes8	3	Calibration: plain quad: full surface	16:52:45.247	8	1083520
+passes8	3	Calibration: plain quad: full surface	16:52:45.508	8	1056866
+passes8	3	Calibration: plain quad: full surface	16:52:45.752	8	1039654
+passes8	3	Calibration: plain quad: full surface	16:52:46.011	8	1117866
+passes8	3	Calibration: plain quad: full surface	16:52:48.535	8	1152655
+passes8	3	Calibration: plain quad: full surface	16:52:48.863	8	1071366
+passes8	3	Calibration: plain quad: full surface	16:52:49.142	8	1028789
+passes8	3	Calibration: plain quad: full surface	16:52:49.406	8	1059597
+passes8	3	Calibration: plain quad: full surface	16:52:49.663	8	1028231
+passes8	3	Calibration: plain quad: full surface	16:52:49.912	8	1030462
+passes8	3	Calibration: plain quad: full surface	16:52:50.167	8	1035750
+passes8	3	Calibration: plain quad: full surface	16:52:50.422	8	1027885
+passes8	3	Calibration: plain quad: full surface	16:52:52.922	8	1098635
+passes8	3	Calibration: plain quad: full surface	16:52:53.195	8	1049328
+passes8	3	Calibration: plain quad: full surface	16:52:53.437	8	1046923
+passes8	3	Calibration: plain quad: full surface	16:52:53.691	8	1073693
+passes8	3	Calibration: plain quad: full surface	16:52:53.938	8	1085712
+passes8	3	Calibration: plain quad: full surface	16:52:54.187	8	1085674
+passes8	3	Calibration: plain quad: full surface	16:52:54.455	8	1090597
+passes8	3	Calibration: plain quad: full surface	16:52:56.971	8	1023674
+passes8	3	Calibration: plain quad: full surface	16:52:57.142	8	533154
+passes8	3	Calibration: plain quad: full surface	16:52:57.360	8	863154
+passes8	3	Calibration: plain quad: full surface	16:52:57.573	8	686904
+passes8	3	Calibration: plain quad: full surface	16:52:57.765	8	681212
+passes8	3	Calibration: shadow: full surface	16:53:08.593	8	2673597
+passes8	3	Calibration: shadow: full surface	16:53:08.895	8	1130232
+passes8	3	Calibration: shadow: full surface	16:53:09.165	8	1075231
+passes8	3	Calibration: shadow: full surface	16:53:09.434	8	1087405
+passes8	3	Calibration: shadow: full surface	16:53:09.684	8	1042443
+passes8	3	Calibration: shadow: full surface	16:53:09.942	8	1050731
+passes8	3	Calibration: shadow: full surface	16:53:10.202	8	1123539
+passes8	3	Calibration: shadow: full surface	16:53:12.673	8	1097366
+passes8	3	Calibration: shadow: full surface	16:53:12.943	8	1158866
+passes8	3	Calibration: shadow: full surface	16:53:13.210	8	1157731
+passes8	3	Calibration: shadow: full surface	16:53:13.487	8	1160943
+passes8	3	Calibration: empty: full surface	16:53:24.359	8	2664500
+passes8	3	Calibration: empty: full surface	16:53:24.625	8	1067347
+passes8	3	Calibration: empty: full surface	16:53:24.893	8	1082366
+passes8	3	Calibration: empty: full surface	16:53:25.152	8	1027558
+passes8	3	Calibration: empty: full surface	16:53:25.410	8	1023020
+passes8	3	Calibration: empty: full surface	16:53:28.059	8	620366
+passes8	3	Calibration: empty: full surface	16:53:28.223	8	204462
+passes8	3	Calibration: empty: full surface	16:53:28.390	8	204462
+passes8	3	Calibration: empty: full surface	16:53:28.555	8	204866
+passes8	3	Calibration: empty: full surface	16:53:28.721	8	204943
+passes8	3	Calibration: empty: full surface	16:53:28.886	8	204924

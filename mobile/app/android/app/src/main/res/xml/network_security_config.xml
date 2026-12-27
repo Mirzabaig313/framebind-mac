@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app talks to one HTTPS host, the API (app.env.API_HOST). It refuses clear text and trusts
+     the system's CAs only, in debug builds too: there is no debug-overrides block, so a user CA
+     installed on the phone never sees the app's traffic. No domain-config, so no host gets other
+     rules. No pin-set: pinning without a key-rotation plan for the server can lock every installed
+     build out of the API. NetworkSecurityConfigTest checks this form. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system"/>
+        </trust-anchors>
+    </base-config>
+</network-security-config>

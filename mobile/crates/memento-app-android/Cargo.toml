@@ -1,0 +1,17 @@
+[package]
+name = "memento-app-android"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# The first-party app as an Android library: the native library its `MainActivity` loads
+# (`libmemento_app_android.so`). The host (JNI entry points, UI and render threads) is
+# `framebind-android`, which this links.
+[lib]
+name = "memento_app_android"
+crate-type = ["cdylib"]
+
+[dependencies]
+framebind-android = { path = "../../../framebind/crates/framebind-android" }
+memento-app = { path = "../memento-app" }

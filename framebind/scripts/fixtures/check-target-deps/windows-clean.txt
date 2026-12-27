@@ -1,0 +1,14 @@
+framebind-render v0.1.0 (/work/framebind/crates/framebind-render)
+├── framebind-image-decoder v0.1.0 (/work/framebind/crates/framebind-image-decoder)
+│   ├── gif v0.14.2
+│   ├── image-webp v0.2.5
+│   ├── png v0.18.1
+│   └── zune-jpeg v0.5.19
+├── ash v0.38.0
+│   └── libloading v0.8.9
+│       └── windows-link v0.2.1
+├── windows v0.62.2
+│   └── windows-core v0.62.2
+├── windows-sys feature "Win32"
+│   └── windows-sys v0.61.2
+└── zeroize v1.9.1

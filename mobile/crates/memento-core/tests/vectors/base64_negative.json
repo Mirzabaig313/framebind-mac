@@ -1,0 +1,227 @@
+{
+  "description": "Strict base64 decoding. `decoder: \"sodium_default\"`: libsodium-wrappers from_base64(input) with its default variant (URLSAFE_NO_PADDING), as every client decode of an item wire field uses it; `valid` records whether the call returned (bytesHex) or threw. Note that \"\" is valid here (0 bytes). `decoder: \"canonical\"`: the stricter decodeCanonicalBase64(input, expectedBytes) the website applies to signed-protocol fields (device-authorization.ts): non-empty, only [A-Za-z0-9_-], accepted by libsodium, exactly expectedBytes long, and decode→encode round-trips. Neither decoder trims; device-identity.ts trims public keys and sealed grants before calling libsodium on the open path, the approval path does not.",
+  "generator": "libsodium-wrappers 0.8.4",
+  "cases": [
+    {
+      "name": "empty",
+      "decoder": "sodium_default",
+      "input": "",
+      "valid": true,
+      "bytesHex": ""
+    },
+    {
+      "name": "3 bytes",
+      "decoder": "sodium_default",
+      "input": "AQID",
+      "valid": true,
+      "bytesHex": "010203"
+    },
+    {
+      "name": "2 bytes",
+      "decoder": "sodium_default",
+      "input": "AQI",
+      "valid": true,
+      "bytesHex": "0102"
+    },
+    {
+      "name": "1 byte",
+      "decoder": "sodium_default",
+      "input": "AQ",
+      "valid": true,
+      "bytesHex": "01"
+    },
+    {
+      "name": "4 bytes",
+      "decoder": "sodium_default",
+      "input": "AQIDBA",
+      "valid": true,
+      "bytesHex": "01020304"
+    },
+    {
+      "name": "url-safe alphabet",
+      "decoder": "sodium_default",
+      "input": "-_-_",
+      "valid": true,
+      "bytesHex": "fbffbf"
+    },
+    {
+      "name": "32-byte key",
+      "decoder": "sodium_default",
+      "input": "hpRv4TLSOBBO9Fx1CvtB1_3V3juADgU9bpWmMUwktGE",
+      "valid": true,
+      "bytesHex": "86946fe132d238104ef45c750afb41d7fdd5de3b800e053d6e95a6314c24b461"
+    },
+    {
+      "name": "single character",
+      "decoder": "sodium_default",
+      "input": "A",
+      "valid": false
+    },
+    {
+      "name": "5 characters",
+      "decoder": "sodium_default",
+      "input": "AQIDB",
+      "valid": false
+    },
+    {
+      "name": "padded, 1 byte",
+      "decoder": "sodium_default",
+      "input": "AQ==",
+      "valid": false
+    },
+    {
+      "name": "padded, 2 bytes",
+      "decoder": "sodium_default",
+      "input": "AQI=",
+      "valid": false
+    },
+    {
+      "name": "padded 32-byte key",
+      "decoder": "sodium_default",
+      "input": "hpRv4TLSOBBO9Fx1CvtB1_3V3juADgU9bpWmMUwktGE=",
+      "valid": false
+    },
+    {
+      "name": "standard alphabet +",
+      "decoder": "sodium_default",
+      "input": "+_-_",
+      "valid": false
+    },
+    {
+      "name": "standard alphabet /",
+      "decoder": "sodium_default",
+      "input": "-/-_",
+      "valid": false
+    },
+    {
+      "name": "leading space",
+      "decoder": "sodium_default",
+      "input": " AQID",
+      "valid": false
+    },
+    {
+      "name": "trailing space",
+      "decoder": "sodium_default",
+      "input": "AQID ",
+      "valid": false
+    },
+    {
+      "name": "inner space",
+      "decoder": "sodium_default",
+      "input": "AQ ID",
+      "valid": false
+    },
+    {
+      "name": "trailing newline",
+      "decoder": "sodium_default",
+      "input": "AQID\n",
+      "valid": false
+    },
+    {
+      "name": "inner newline",
+      "decoder": "sodium_default",
+      "input": "AQ\nID",
+      "valid": false
+    },
+    {
+      "name": "tab",
+      "decoder": "sodium_default",
+      "input": "AQ\tID",
+      "valid": false
+    },
+    {
+      "name": "non-canonical trailing bits, 1 byte",
+      "decoder": "sodium_default",
+      "input": "AR",
+      "valid": false
+    },
+    {
+      "name": "non-canonical trailing bits, 2 bytes",
+      "decoder": "sodium_default",
+      "input": "AQJ",
+      "valid": false
+    },
+    {
+      "name": "non-canonical trailing bits, 32-byte key",
+      "decoder": "sodium_default",
+      "input": "hpRv4TLSOBBO9Fx1CvtB1_3V3juADgU9bpWmMUwktGF",
+      "valid": false
+    },
+    {
+      "name": "invalid character .",
+      "decoder": "sodium_default",
+      "input": "AQ.D",
+      "valid": false
+    },
+    {
+      "name": "invalid character non-ASCII",
+      "decoder": "sodium_default",
+      "input": "AQéD",
+      "valid": false
+    },
+    {
+      "name": "80 bytes",
+      "decoder": "canonical",
+      "expectedBytes": 80,
+      "input": "C-N9McQMNxWBRTeymBYUA_P65fUVU4M-8365C3Nto5_4qJE0Q-oCq6jgf9XLkY6HJb7NkxFgKweKAsD7EXMSJXpV5C_vonZuKg_txntvd2M",
+      "valid": true,
+      "bytesHex": "0be37d31c40c3715814537b298161403f3fae5f51553833ef37eb90b736da39ff8a8913443ea02aba8e07fd5cb918e8725becd9311602b078a02c0fb117312257a55e42fefa2766e2a0fedc67b6f7763"
+    },
+    {
+      "name": "empty",
+      "decoder": "canonical",
+      "expectedBytes": 80,
+      "input": "",
+      "valid": false
+    },
+    {
+      "name": "79 bytes",
+      "decoder": "canonical",
+      "expectedBytes": 80,
+      "input": "C-N9McQMNxWBRTeymBYUA_P65fUVU4M-8365C3Nto5_4qJE0Q-oCq6jgf9XLkY6HJb7NkxFgKweKAsD7EXMSJXpV5C_vonZuKg_txntvdw",
+      "valid": false
+    },
+    {
+      "name": "81 bytes",
+      "decoder": "canonical",
+      "expectedBytes": 80,
+      "input": "C-N9McQMNxWBRTeymBYUA_P65fUVU4M-8365C3Nto5_4qJE0Q-oCq6jgf9XLkY6HJb7NkxFgKweKAsD7EXMSJXpV5C_vonZuKg_txntvd2Mq",
+      "valid": false
+    },
+    {
+      "name": "80 bytes, padded",
+      "decoder": "canonical",
+      "expectedBytes": 80,
+      "input": "C-N9McQMNxWBRTeymBYUA_P65fUVU4M-8365C3Nto5_4qJE0Q-oCq6jgf9XLkY6HJb7NkxFgKweKAsD7EXMSJXpV5C_vonZuKg_txntvd2M=",
+      "valid": false
+    },
+    {
+      "name": "80 bytes, leading space",
+      "decoder": "canonical",
+      "expectedBytes": 80,
+      "input": " C-N9McQMNxWBRTeymBYUA_P65fUVU4M-8365C3Nto5_4qJE0Q-oCq6jgf9XLkY6HJb7NkxFgKweKAsD7EXMSJXpV5C_vonZuKg_txntvd2M",
+      "valid": false
+    },
+    {
+      "name": "80 bytes, trailing newline",
+      "decoder": "canonical",
+      "expectedBytes": 80,
+      "input": "C-N9McQMNxWBRTeymBYUA_P65fUVU4M-8365C3Nto5_4qJE0Q-oCq6jgf9XLkY6HJb7NkxFgKweKAsD7EXMSJXpV5C_vonZuKg_txntvd2M\n",
+      "valid": false
+    },
+    {
+      "name": "80 bytes, standard alphabet",
+      "decoder": "canonical",
+      "expectedBytes": 80,
+      "input": "+-N9McQMNxWBRTeymBYUA_P65fUVU4M-8365C3Nto5_4qJE0Q-oCq6jgf9XLkY6HJb7NkxFgKweKAsD7EXMSJXpV5C_vonZuKg_txntvd2M",
+      "valid": false
+    },
+    {
+      "name": "80 bytes, non-canonical trailing bits",
+      "decoder": "canonical",
+      "expectedBytes": 80,
+      "input": "C-N9McQMNxWBRTeymBYUA_P65fUVU4M-8365C3Nto5_4qJE0Q-oCq6jgf9XLkY6HJb7NkxFgKweKAsD7EXMSJXpV5C_vonZuKg_txntvd2N",
+      "valid": false
+    }
+  ]
+}

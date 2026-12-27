@@ -1,0 +1,113 @@
+{
+  "description": "Prompt encryptedPromptText (formats §6.2): JSON.stringify({data: EncryptionResult under a per-prompt DEK, wrappedDek}). Anything that is not JSON with a truthy `data` and a string `wrappedDek` is legacy plaintext shown as stored (including the JSON literals null and 42). An envelope with truthy data and a string wrappedDek that fails to unwrap or decrypt is undecryptable (never shown as text).",
+  "generator": "libsodium-wrappers 0.8.4",
+  "cases": [
+    {
+      "id": "encrypted",
+      "name": "encrypted",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "dekHex": "f62c88f867e29bc436dba89448922656e1906e87171e20faa1648a274147cb6b",
+      "dataNonceHex": "cb2531686880ccaa4fa6f2d20a5e403b18fbe4c41c522e70",
+      "wrapNonceHex": "553176172ace4149f6d5b07b17e74f73a2c28d83ec12abad",
+      "stored": "{\"data\":{\"version\":\"v2\",\"ciphertext\":\"1WDZr8fGrDYELhslBM04ZMkD4DxIPe93JslFm9yodnnPxBwoIO63RbrlhwngtkeXsnmcSzeCGZXWne-Bt2Qxj_NZdtLPrDouS_L0tCY6\",\"nonce\":\"yyUxaGiAzKpPpvLSCl5AOxj75MQcUi5w\"},\"wrappedDek\":\"FXkaD5tJH_tvPQXL6Okg9gJivtscAJ8Fspf-kqbxnsqA_5ByuqCH3c-SBB30vVUv:VTF2FyrOQUn21bB7F-dPc6LCjYPsEqut\"}",
+      "expected": {
+        "kind": "decrypted",
+        "value": "Summarize the following text in three bullet points:\n\n{{text}}"
+      }
+    },
+    {
+      "id": "encrypted-multibyte",
+      "name": "encrypted multi-byte",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "dekHex": "e166e64554d0743effc8d69e8a028cd1747bb1b00e7815afd6f434a4a21b84a8",
+      "dataNonceHex": "1b6474cafd9a9c26bedcea081c34849cc95bb6dca179867b",
+      "wrapNonceHex": "deb0927cbb456bd66daf69005e7490537a1298454e26251a",
+      "stored": "{\"data\":{\"version\":\"v2\",\"ciphertext\":\"xokUuuetHK7-3XgwtWzXKuj9SsxYsa5M0DmrGHNKKF5aAc706_TGg0Fe8fX0WtY_m1Ofxw8lypeyNp25-qQ1OY24LZkZ\",\"nonce\":\"G2R0yv2anCa-3OoIHDSEnMlbttyheYZ7\"},\"wrappedDek\":\"nN_R6glMf6A7KJ086GhoFl9XGXwaEQWH1kNpOBIGOc51MqtnuR0te4k65C278sIs:3rCSfLtFa9Ztr2kAXnSQU3oSmEVOJiUa\"}",
+      "expected": {
+        "kind": "decrypted",
+        "value": "Übersetze ins Japanische: 「こんにちは」 🙂"
+      }
+    },
+    {
+      "id": "legacy-not-json",
+      "name": "legacy: not JSON",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "stored": "Write a haiku about autumn",
+      "expected": {
+        "kind": "legacyPlaintext",
+        "value": "Write a haiku about autumn"
+      }
+    },
+    {
+      "id": "legacy-brace-not-json",
+      "name": "legacy: starts with { but not JSON",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "stored": "{not json at all",
+      "expected": {
+        "kind": "legacyPlaintext",
+        "value": "{not json at all"
+      }
+    },
+    {
+      "id": "legacy-json-without-data",
+      "name": "legacy: JSON without data",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "stored": "{\"promptText\":\"Explain recursion\"}",
+      "expected": {
+        "kind": "legacyPlaintext",
+        "value": "{\"promptText\":\"Explain recursion\"}"
+      }
+    },
+    {
+      "id": "legacy-data-no-string-wrapped-dek",
+      "name": "legacy: JSON with data but no string wrappedDek",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "stored": "{\"data\":{\"version\":\"v2\",\"ciphertext\":\"AAAA\",\"nonce\":\"AAAA\"},\"wrappedDek\":7}",
+      "expected": {
+        "kind": "legacyPlaintext",
+        "value": "{\"data\":{\"version\":\"v2\",\"ciphertext\":\"AAAA\",\"nonce\":\"AAAA\"},\"wrappedDek\":7}"
+      }
+    },
+    {
+      "id": "legacy-json-null",
+      "name": "legacy: JSON null",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "stored": "null",
+      "expected": {
+        "kind": "legacyPlaintext",
+        "value": "null"
+      }
+    },
+    {
+      "id": "legacy-json-number",
+      "name": "legacy: JSON number",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "stored": "42",
+      "expected": {
+        "kind": "legacyPlaintext",
+        "value": "42"
+      }
+    },
+    {
+      "id": "other-account-key",
+      "name": "DEK wrapped under another account key",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "dekHex": "e31686ddce6c8507233ee1b4b0a2479eae35db94922c7e5fc87343d09e4d4784",
+      "dataNonceHex": "0e0d8bde98885ad75487f0846382c64897b04973ed645681",
+      "wrapNonceHex": "34a6379b717af8db8382b030244b9fd498c28963a1a49e6e",
+      "stored": "{\"data\":{\"version\":\"v2\",\"ciphertext\":\"VTj_LhdTgLxEAybeHoXHO4K04iduZ8fDJvzluLBiYgIlgQ\",\"nonce\":\"Dg2L3piIWtdUh_CEY4LGSJewSXPtZFaB\"},\"wrappedDek\":\"6XbC2CoIxUYJYbhiJNBvq2FhetzNk1INIx4m1ktQ76i3qzW8qYLo6Mwb1B8VSVFQ:NKY3m3F6-NuDgrAwJEuf1JjCiWOhpJ5u\"}",
+      "expected": {
+        "kind": "undecryptable"
+      }
+    },
+    {
+      "id": "bogus-wrapped-dek",
+      "name": "envelope whose wrappedDek does not open",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "stored": "{\"data\":{\"version\":\"v2\",\"ciphertext\":\"F4wvhCbozECb84n4FY5P2Yrl4xH1Qm_iOJP6KQ\",\"nonce\":\"37eJo7O9QsOdB6GBFRoUOv84WHAXMhiU\"},\"wrappedDek\":\"ULf7b469zvmcxjiobxwAT42nTLS77JKMOE1LeHSBAesGiEUjIi6oQVO8WykEM6aK:IU9RbhixncXoTn16v2Zt6xbsbFH8FRaO\"}",
+      "expected": {
+        "kind": "undecryptable"
+      }
+    }
+  ]
+}

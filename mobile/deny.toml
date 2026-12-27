@@ -1,0 +1,50 @@
+# cargo-deny 0.20.2 (pinned): licence, ban, source and advisory checks for the workspace.
+# Run from mobile/: `cargo deny check`. `licenses bans sources` work offline once the crates
+# are downloaded; `advisories` fetches the RustSec database. The UI framework (../framebind)
+# has its own deny.toml.
+
+[graph]
+targets = [
+  "aarch64-linux-android",
+  "x86_64-linux-android",
+  "aarch64-apple-darwin",
+  "x86_64-unknown-linux-gnu",
+]
+# Include memento-core's optional features (http-ureq, loopback-http).
+all-features = true
+
+[licenses]
+# The smallest set the current lock needs. No copyleft licence may enter.
+allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+confidence-threshold = 0.93
+# webpki-root-certs (CDLA-Permissive-2.0) is in the lock only through rustls-platform-verifier's
+# wasm32 target, which is not built, so it needs no exception.
+
+[licenses.private]
+# memento-core has publish = false and no licence: it stays private.
+ignore = true
+
+[bans]
+# Known duplicates in Cargo.lock (`cargo deny check`): base64 0.22/0.23, syn 2/3,
+# jni-sys 0.3/0.4, windows-sys 0.52/0.61 and thiserror (and thiserror-impl) 1/2.
+multiple-versions = "warn"
+wildcards = "deny"
+# Workspace path dependencies carry no version while every crate is publish = false.
+allow-wildcard-paths = true
+
+[advisories]
+yanked = "deny"
+ignore = [
+  # Maintainer decision 2026-12-06: curve25519-dalek 4.1.3 (memento-core, crypto_box 0.9.1,
+  # ed25519-dalek 2.2.0). The advisory covers the AVX-512 backend only; for 4.0.0 to 4.1.3 that
+  # backend needs a nightly compiler, and memento-core builds on stable Rust for arm64, which has
+  # no AVX-512. The fix (5.1.0) cannot be taken yet: crypto_box's only newer release,
+  # 0.10.0-pre.0, requires curve25519-dalek =5.0.0-pre.1, inside the advisory's range. Remove
+  # this line when a crypto_box release builds on curve25519-dalek 5.1 or later, with the
+  # upgrade of all three crates.
+  { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend only; not built on stable arm64; no crypto_box release on curve25519-dalek >=5.1" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

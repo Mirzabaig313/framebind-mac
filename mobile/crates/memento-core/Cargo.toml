@@ -1,0 +1,73 @@
+[package]
+name = "memento-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+# Exposes the fixed-nonce `*_with_nonce` functions and raw DEK access that the frozen
+# libsodium vector tests need. App builds must never enable it: a caller-chosen nonce can be
+# reused.
+test-vectors = []
+# Lets `ApiConfig` accept `http://` to 127.0.0.1, [::1] and localhost, for the integration tests
+# against a local backend. App builds must never enable it: every other base URL must be HTTPS.
+loopback-http = []
+# `UreqTransport`: blocking HTTPS with ureq and rustls (ring), certificates checked against the OS
+# trust store. For desktop, the CLI and the integration tests. Off by default and off in the
+# Android app, which supplies its own `Transport` over the platform HTTPS stack (smaller APK,
+# native proxy and certificate behaviour; spec §4.3).
+http-ureq = ["dep:rustls", "dep:ureq"]
+
+[dependencies]
+argon2.workspace = true
+base64.workspace = true
+base64ct.workspace = true
+blake2.workspace = true
+chacha20poly1305.workspace = true
+crypto_box.workspace = true
+crypto_secretbox.workspace = true
+curve25519-dalek.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
+# Feature unification only (see the workspace entry): turns on poly1305's `zeroize`.
+poly1305.workspace = true
+# The `ring` crypto provider `api::http` hands to ureq (feature `http-ureq`).
+rustls = { workspace = true, optional = true }
+serde.workspace = true
+# Item formats (formats §6). `raw_value` keeps a note envelope's unknown fields as their exact
+# JSON text, so an edit writes a newer client's data back unchanged.
+serde_json = { workspace = true, features = ["raw_value"] }
+unicode-normalization.workspace = true
+ureq = { workspace = true, optional = true }
+zeroize.workspace = true
+
+[dev-dependencies]
+# The crate itself with `test-vectors`, so the integration tests in `tests/` can call the
+# fixed-nonce functions. Cargo unifies this with the package, so `cargo test` needs no flag.
+memento-core = { path = ".", features = ["test-vectors"] }
+# crypto_box's own `crypto_box_seal` (it needs an RNG) to build grants the fixtures do not have,
+# such as 31- and 33-byte payloads. Tests only: the library never seals.
+crypto_box = { workspace = true, features = ["getrandom"] }
+serde_json.workspace = true
+# The TOTP codes (RFC 6238: HMAC-SHA-1, 6 digits, 30 s) of the two-factor e2e tests.
+hmac.workspace = true
+sha1.workspace = true
+
+# Against a local backend (`mobile/scripts/e2e-local.sh`). Every `tests/e2e_*.rs` needs an
+# entry here: without both features it is not built, so a plain `cargo test` skips it.
+[[test]]
+name = "e2e_transport"
+required-features = ["loopback-http", "http-ureq"]
+
+[[test]]
+name = "e2e_auth"
+required-features = ["loopback-http", "http-ureq"]
+
+[[test]]
+name = "e2e_devices"
+required-features = ["loopback-http", "http-ureq"]
+
+[[test]]
+name = "e2e_items"
+required-features = ["loopback-http", "http-ureq"]

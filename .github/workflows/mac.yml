@@ -1,0 +1,49 @@
+# Runs one command in framebind/ on a Luxor Mac. Started by hand only, never by a push:
+# .superpowers/sdd/luxor in the Memento repository holds the script that does it.
+name: mac
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: Shell command, run in framebind/
+        required: true
+        type: string
+      size:
+        description: Half a Mac ($0.08 a minute) or a whole one ($0.16)
+        type: choice
+        options: [half, full]
+        default: half
+      minutes:
+        description: The job is stopped after this many minutes
+        type: string
+        default: "45"
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: luxor-macos-26-${{ inputs.size }}
+    timeout-minutes: ${{ fromJSON(inputs.minutes) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run
+        env:
+          COMMAND: ${{ inputs.command }}
+          CARGO_INCREMENTAL: "0"
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_PROFILE_TEST_DEBUG: "0"
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          export OUT="$RUNNER_TEMP/out"
+          cd framebind
+          printf '%s\n' "$COMMAND" >"$RUNNER_TEMP/command.sh"
+          bash "$RUNNER_TEMP/command.sh"
+      - name: Keep what the command left in $OUT
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: out
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          retention-days: 3

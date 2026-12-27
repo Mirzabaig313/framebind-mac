@@ -1,0 +1,22 @@
+[package]
+name = "memento-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# The first-party app's views; `memento-app-android` makes them the Android library.
+[dependencies]
+framebind-core = { path = "../../../framebind/crates/framebind-core" }
+framebind-widgets = { path = "../../../framebind/crates/framebind-widgets" }
+# The framework's HTTPS plugin, the app's network stack. The app's manifest lists its Kotlin half,
+# and the build's checkPluginList finds this crate among the app library's dependencies.
+framebind-plugin-https = { path = "../../../framebind/plugins/https/rust" }
+# The proof screen sends `GET /health` through the adapter over the plugin.
+memento-app-transport = { path = "../memento-app-transport" }
+# The adapter's configuration, request and error types.
+memento-core = { path = "../memento-core" }
+
+[dev-dependencies]
+# Tests shape text with a font (already in the tree through framebind-widgets).
+framebind-text = { path = "../../../framebind/crates/framebind-text" }

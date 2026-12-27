@@ -1,0 +1,27 @@
+{
+  "description": "Account signing key (formats §3): seed = crypto_generichash(32, message = UTF-8(\"memento/account-signing/v1\"), key = accountKey); (pk, sk) = crypto_sign_seed_keypair(seed) (Ed25519); signingPublicKey = b64url(pk).",
+  "generator": "libsodium-wrappers 0.8.4",
+  "cases": [
+    {
+      "name": "account key bytes 1..32",
+      "accountKeyHex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+      "seedHex": "88f6ebb1b4db884018737474b39c7f078e6e857395176a92947c608c9810afa3",
+      "publicKeyHex": "7a3af6a9a9da9ca76d8673441075caf9b720ba88d7f61959a6992999b1a262df",
+      "signingPublicKey": "ejr2qananKdthnNEEHXK-bcguojX9hlZppkpmbGiYt8"
+    },
+    {
+      "name": "fixed account key",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "seedHex": "3d337093626a4a98002cd68255523af62794618c601f1cb9fca997fe48da2ff6",
+      "publicKeyHex": "a0995d07e8c2f8bad9431a7958b4450e2e152050012b480b81c8cea669beb47b",
+      "signingPublicKey": "oJldB-jC-LrZQxp5WLRFDi4VIFABK0gLgcjOpmm-tHs"
+    },
+    {
+      "name": "other fixed account key",
+      "accountKeyHex": "ca17d5bcb69f71a11f3529fbc7ed1d7d6ac2ac404b919b1a93cac7d04e752052",
+      "seedHex": "04f3576bfc22dba79caf540c7e6c759aa018dddef6bcd7bfdc95357f524b391c",
+      "publicKeyHex": "e8132f16309006b608ea6bba17b014544c66ac1ab6353048f96598d9412405b7",
+      "signingPublicKey": "6BMvFjCQBrYI6mu6F7AUVExmrBq2NTBI-WWY2UEkBbc"
+    }
+  ]
+}

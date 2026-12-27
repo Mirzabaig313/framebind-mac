@@ -1,0 +1,63 @@
+{
+  "description": "wrappedDek (formats §5.2): crypto_secretbox_easy(dek32, nonce24, accountKey32) = XSalsa20-Poly1305 with output tag16 ‖ ct32 (boxedHex). wrapped = b64url(boxed) + \":\" + b64url(nonce), URL-safe without padding. Cases with `negative` and `expectedError: \"unwrap\"` must fail to unwrap with accountKeyHex: tampered_tag (byte 0 flipped), tampered_ciphertext (byte 16 flipped), wrong_key.",
+  "generator": "libsodium-wrappers 0.8.4",
+  "cases": [
+    {
+      "id": "account-key-a",
+      "name": "account key, DEK a",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "dekHex": "cdbdb8836af8b3309d43f9201e1da5277dcbc29d609454a91355c530cc37deac",
+      "nonceHex": "d8a5dd4362ebef5bb1f753bc36456192baad38d20d3426f8",
+      "boxedHex": "b3e3ca3f2aa6c0392eb372eff9b8b0588302ff5315de33c62d1468f681d605e665b808b776bae5f6ecc01c1d93b34452",
+      "wrapped": "s-PKPyqmwDkus3Lv-biwWIMC_1MV3jPGLRRo9oHWBeZluAi3drrl9uzAHB2Ts0RS:2KXdQ2Lr71ux91O8NkVhkrqtONINNCb4"
+    },
+    {
+      "id": "account-key-b",
+      "name": "account key, DEK b",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "dekHex": "159f4659d66f717b63018ef18f02c28fdc7f739039662738be72b6bc061b8132",
+      "nonceHex": "a7746a48e79a9e684bbf967cc75f1ac09ddf8002472139fe",
+      "boxedHex": "5d1c2e2c8a687690222a13abffbaad454be9156e6a05a9b7e782267205a02cecf839ffdb7aeea729b21301370d1278ad",
+      "wrapped": "XRwuLIpodpAiKhOr_7qtRUvpFW5qBam354ImcgWgLOz4Of_beu6nKbITATcNEnit:p3RqSOeanmhLv5Z8x18awJ3fgAJHITn-"
+    },
+    {
+      "id": "other-account-key",
+      "name": "other account key",
+      "accountKeyHex": "ca17d5bcb69f71a11f3529fbc7ed1d7d6ac2ac404b919b1a93cac7d04e752052",
+      "dekHex": "8588417ae5e793d8221bf44938f9d13506f26290e250967e2420515d7ac71706",
+      "nonceHex": "45ebdde5b517dc9154cd6606be23439ffed4f56a5997d4ba",
+      "boxedHex": "9c40a97852af5473f51b515bd0e87c7fcfa19f128309c3de16645d84d57c4b1c61d9b329250c670c41469d418a2f6cbe",
+      "wrapped": "nECpeFKvVHP1G1Fb0Oh8f8-hnxKDCcPeFmRdhNV8Sxxh2bMpJQxnDEFGnUGKL2y-:Revd5bUX3JFUzWYGviNDn_7U9WpZl9S6"
+    },
+    {
+      "id": "tampered-tag",
+      "name": "tampered tag byte",
+      "negative": "tampered_tag",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "nonceHex": "f403524245666ca6b1d487b50f05ca52657dc00b054365f5",
+      "boxedHex": "7da58eddeb67e1ff0fc84aaee3278cb0ca155ad348931844b45fa7ade4eddd26646e45bbe916b0f208f83c2335a815ac",
+      "wrapped": "faWO3etn4f8PyEqu4yeMsMoVWtNIkxhEtF-nreTt3SZkbkW76Raw8gj4PCM1qBWs:9ANSQkVmbKax1Ie1DwXKUmV9wAsFQ2X1",
+      "expectedError": "unwrap"
+    },
+    {
+      "id": "tampered-ciphertext",
+      "name": "tampered ciphertext byte",
+      "negative": "tampered_ciphertext",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "nonceHex": "f403524245666ca6b1d487b50f05ca52657dc00b054365f5",
+      "boxedHex": "7ca58eddeb67e1ff0fc84aaee3278cb0cb155ad348931844b45fa7ade4eddd26646e45bbe916b0f208f83c2335a815ac",
+      "wrapped": "fKWO3etn4f8PyEqu4yeMsMsVWtNIkxhEtF-nreTt3SZkbkW76Raw8gj4PCM1qBWs:9ANSQkVmbKax1Ie1DwXKUmV9wAsFQ2X1",
+      "expectedError": "unwrap"
+    },
+    {
+      "id": "wrong-key",
+      "name": "wrong account key",
+      "negative": "wrong_key",
+      "accountKeyHex": "ca17d5bcb69f71a11f3529fbc7ed1d7d6ac2ac404b919b1a93cac7d04e752052",
+      "nonceHex": "f403524245666ca6b1d487b50f05ca52657dc00b054365f5",
+      "boxedHex": "7ca58eddeb67e1ff0fc84aaee3278cb0ca155ad348931844b45fa7ade4eddd26646e45bbe916b0f208f83c2335a815ac",
+      "wrapped": "fKWO3etn4f8PyEqu4yeMsMoVWtNIkxhEtF-nreTt3SZkbkW76Raw8gj4PCM1qBWs:9ANSQkVmbKax1Ie1DwXKUmV9wAsFQ2X1",
+      "expectedError": "unwrap"
+    }
+  ]
+}

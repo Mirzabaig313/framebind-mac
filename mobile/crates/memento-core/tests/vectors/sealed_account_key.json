@@ -1,0 +1,40 @@
+{
+  "description": "Device grant (formats §4.4–4.5): recipient (pk, sk) = crypto_box_seed_keypair(recipientSeed) (sk = SHA-512(seed)[0..32]); sealed = b64url(crypto_box_seal(accountKey, pk)) = epk32 ‖ tag16 ‖ ct32 (80 bytes). The ephemeral key is random, so sealed and sealedHashB64 change whenever the file is regenerated. signingPublicKey is the account signing key the grant must match. Every case opens on the claim (open) path, which trims the string first. Only `canonical: true` cases carry sealedHashB64 = b64url(crypto_generichash(32, blob80, null)), the hash the approval message signs; the approval path decodes strictly, so a case marked `openPathOnly: true, approvalPath: \"rejects\"` has no hash and must be refused there.",
+  "generator": "libsodium-wrappers 0.8.4",
+  "cases": [
+    {
+      "name": "fixed recipient, fixed account key",
+      "recipientSeedHex": "c6053bf23181d52a92d1481217407fc20acbb097921ba6bae2077ea3472c96b1",
+      "pkHex": "00bbed65d5280c4d3b894ec28a71e5d4119ef225c5525a5c70379a5d4d5d1550",
+      "skHex": "01ecfe0322ecd2cbb38bd17bc3fe1b6c98e57abbfde3d0e94e7a734d7c495cde",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "sealed": "ZevrLEn4BVKi-phWCMPMHKTInZeE3lcRjUjSLr2drnVBUDlpszOdz6xrO1vB1Iy-cGohSga9n28MhBWAhiUxckfyCmZPH89QoKS1VePNPfo",
+      "canonical": true,
+      "sealedHashB64": "nhm_19k3TiG5IMH3Z6iqRT2lF9sjGHQXT2twgnqEa3E",
+      "signingPublicKey": "oJldB-jC-LrZQxp5WLRFDi4VIFABK0gLgcjOpmm-tHs"
+    },
+    {
+      "name": "second recipient, account key bytes 1..32",
+      "recipientSeedHex": "fdae7a7609020ff55113e86bf7bbb3b20d7a9e3b38451250ce14dd4e7fe910c3",
+      "pkHex": "cbbc20b5a48d6347405a5d4757b72c7c025f5b546bd7aef61cc09efa02b6620f",
+      "skHex": "8e5adaaba5429ed4052e877610b4ef842776521b3ad27bc98440c35bfc2a727b",
+      "accountKeyHex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+      "sealed": "ZarN8m2spZn3GK6MfnyUa8WYDl3z89XRvbrGG441rVNZh1nSzG09oGpe0tKO26Aqd-qCpw-eI8pssU7Zqs4A8VuOF-uNpoXInEw2Q0zyOwc",
+      "canonical": true,
+      "sealedHashB64": "ltjzI9AU0W51TTQ0TbyW7UfCooWPIqKBhRmwN_jWqMM",
+      "signingPublicKey": "ejr2qananKdthnNEEHXK-bcguojX9hlZppkpmbGiYt8"
+    },
+    {
+      "name": "surrounding whitespace: open path only (trims); approval path rejects non-canonical input",
+      "recipientSeedHex": "c6053bf23181d52a92d1481217407fc20acbb097921ba6bae2077ea3472c96b1",
+      "pkHex": "00bbed65d5280c4d3b894ec28a71e5d4119ef225c5525a5c70379a5d4d5d1550",
+      "skHex": "01ecfe0322ecd2cbb38bd17bc3fe1b6c98e57abbfde3d0e94e7a734d7c495cde",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "sealed": " \ng4I_yQDBHVdun3NiWAXTIIEpUKO1gw97hfwt9wALAxMafGO8ywvY9WbkTQRHhj4GL0gLG0vhQRtcf14GxOoyHtCAcvGRLC0EFLGOFvCzTWM \n",
+      "canonical": false,
+      "openPathOnly": true,
+      "approvalPath": "rejects",
+      "signingPublicKey": "oJldB-jC-LrZQxp5WLRFDi4VIFABK0gLgcjOpmm-tHs"
+    }
+  ]
+}

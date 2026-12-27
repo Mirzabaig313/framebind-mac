@@ -1,0 +1,143 @@
+{
+  "description": "EncryptionResult (formats §5.1): crypto_aead_xchacha20poly1305_ietf_encrypt of UTF-8(plaintext), no AD, fixed key and nonce. wire.ciphertext = b64url(ct ‖ tag16), wire.nonce = b64url(nonce24), both URL-safe without padding. `decrypted` is what libsodium-wrappers to_string returns (TextDecoder fatal: one leading U+FEFF is dropped). Cases with `negative` and `expectedError: \"decrypt\"` must fail to decrypt with keyHex (the website throws \"Decryption failed: Invalid key or corrupted data\"): invalid_utf8 (the AEAD opens, plaintextUtf8Hex is not UTF-8), tampered_ciphertext (first byte flipped), tampered_tag (last byte flipped), wrong_key.",
+  "generator": "libsodium-wrappers 0.8.4",
+  "cases": [
+    {
+      "id": "empty",
+      "name": "empty string",
+      "keyHex": "cf8387c7ad71ccf58d9578b11786305c61be323fbe34d5e805567af4b9a8b483",
+      "nonceHex": "e12d81025ab5dc0321a69a51867fea51bafd1f3ec00d2c49",
+      "plaintext": "",
+      "plaintextUtf8Hex": "",
+      "decrypted": "",
+      "wire": {
+        "version": "v2",
+        "ciphertext": "s5DZQdjLmdmgW_o8CS3zvg",
+        "nonce": "4S2BAlq13AMhpppRhn_qUbr9Hz7ADSxJ"
+      }
+    },
+    {
+      "id": "ascii",
+      "name": "ascii",
+      "keyHex": "e362458fb3bd660d8e0fec1b02b488b0e1ed944eec92bbb976c177d0aa19be47",
+      "nonceHex": "064cf9e5ff73a8c9885ee4e15f8318d0177f2d6b1f735a04",
+      "plaintext": "Hello",
+      "plaintextUtf8Hex": "48656c6c6f",
+      "decrypted": "Hello",
+      "wire": {
+        "version": "v2",
+        "ciphertext": "voOJAavPClywHIPeTT6aZRdHsX4b",
+        "nonce": "Bkz55f9zqMmIXuThX4MY0Bd_LWsfc1oE"
+      }
+    },
+    {
+      "id": "multibyte-emoji",
+      "name": "multi-byte utf-8 with emoji",
+      "keyHex": "3111941bb3b6e3481c2ee7c96727e6f2478d820524713de5f7c1586f25afd44a",
+      "nonceHex": "86e4c4084d92cf40b1c0a374f10347c58f1c2ec34b6f6717",
+      "plaintext": "Grüße, 世界! 👋🏽 Ünïcödé",
+      "plaintextUtf8Hex": "4772c3bcc39f652c20e4b896e7958c2120f09f918bf09f8fbd20c39c6ec3af63c3b664c3a9",
+      "decrypted": "Grüße, 世界! 👋🏽 Ünïcödé",
+      "wire": {
+        "version": "v2",
+        "ciphertext": "cK73IJIn9m-PNFFXOlMtIsJLk9EuUWNLuxlMhZsmiK1wFzrBcQp0ba5nBbyFPdqJpfaVy3c",
+        "nonce": "huTECE2Sz0CxwKN08QNHxY8cLsNLb2cX"
+      }
+    },
+    {
+      "id": "leading-bom",
+      "name": "leading U+FEFF (dropped on decrypt)",
+      "keyHex": "b0b5f7aa449ef17bf89f6cf0172cfcc91bf1ab313fe758d4f49682a5d08baa8b",
+      "nonceHex": "94c3c4a2acc6012c4913df364a2471c943d21698e50d1c05",
+      "plaintext": "\ufeffstarts with a byte order mark",
+      "plaintextUtf8Hex": "efbbbf737461727473207769746820612062797465206f72646572206d61726b",
+      "decrypted": "starts with a byte order mark",
+      "wire": {
+        "version": "v2",
+        "ciphertext": "DOP-PdizuN7p1mMNdxDA75zDxZLdmkIjqlvM6PY1QQX3j6ptQULLJtZafaOJtu9g",
+        "nonce": "lMPEoqzGASxJE982SiRxyUPSFpjlDRwF"
+      }
+    },
+    {
+      "id": "double-bom",
+      "name": "two leading U+FEFF (only the first is dropped)",
+      "keyHex": "a5ac9fca6bf31075d86b3a6700c42ccc9c1ae7e635373ae2bec7784ec6e6db4b",
+      "nonceHex": "126632b07671b56248063f57a0c0db624a54c401bed6b38d",
+      "plaintext": "\ufeff\ufeffx",
+      "plaintextUtf8Hex": "efbbbfefbbbf78",
+      "decrypted": "\ufeffx",
+      "wire": {
+        "version": "v2",
+        "ciphertext": "X7Q9xBSSnMCsHsFFUGkXGgNab3j3T6E",
+        "nonce": "EmYysHZxtWJIBj9XoMDbYkpUxAG-1rON"
+      }
+    },
+    {
+      "id": "multi-block",
+      "name": "longer than one ChaCha block",
+      "keyHex": "a39ddacb2d85053cbdc0a444e391e94e19f931af5de104285945c8ffba0e52fe",
+      "nonceHex": "933e8890a99c6028a08c75afe0856502e0af396c5bb92838",
+      "plaintext": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog.",
+      "plaintextUtf8Hex": "54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f672e2054686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f672e2054686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f672e2054686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f672e2054686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f672e",
+      "decrypted": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog.",
+      "wire": {
+        "version": "v2",
+        "ciphertext": "PmSlUae08lCgYv9CiBZbzyY_wnygQzE17ze45U0CKhGQyDDZQ_lxS0nzTPysVW3UuJXFK6aTRsAzAzy4tJfQgdNTEh_2YG72IvnuzIz34--gQ3OTEN60nPh_SuheWTPnRfmBCM8N3AHObwsYWT225sKudu9o50c6jB5x9tOol_81FF_OWpghSWg9SdbzpHvdk5GIGXRqQNhTHZmeZV0U34fFJH5hvRkZcccE24VKkQui-AK6mnvxxue5UnlYKncybVkmObMK19JV_h7mTgJpxWiFdSKllfTLdK49O97EvOMY7BtSSLK_Fn1Wajg5iVaZ",
+        "nonce": "kz6IkKmcYCigjHWv4IVlAuCvOWxbuSg4"
+      }
+    },
+    {
+      "id": "invalid-utf8",
+      "name": "ciphertext over invalid UTF-8",
+      "negative": "invalid_utf8",
+      "keyHex": "78bd08a70d8ea3c1af596d01dd114341bf3ab14ec99f88ebdcf7a7b7890c4fff",
+      "nonceHex": "1d397422d689510b1eae6ac1d0d3df795607d30d09842e54",
+      "plaintextUtf8Hex": "61fffe8062",
+      "wire": {
+        "version": "v2",
+        "ciphertext": "Vm0FO2dV5DG68wPIEvjrCMf4xaB-",
+        "nonce": "HTl0ItaJUQsermrB0NPfeVYH0w0JhC5U"
+      },
+      "expectedError": "decrypt"
+    },
+    {
+      "id": "tampered-ciphertext",
+      "name": "tampered ciphertext byte",
+      "negative": "tampered_ciphertext",
+      "keyHex": "78bd08a70d8ea3c1af596d01dd114341bf3ab14ec99f88ebdcf7a7b7890c4fff",
+      "nonceHex": "1d397422d689510b1eae6ac1d0d3df795607d30d09842e54",
+      "wire": {
+        "version": "v2",
+        "ciphertext": "QvOWy2CPE4J8qkx5wg43XGaCQNFXojXPbg",
+        "nonce": "HTl0ItaJUQsermrB0NPfeVYH0w0JhC5U"
+      },
+      "expectedError": "decrypt"
+    },
+    {
+      "id": "tampered-tag",
+      "name": "tampered tag byte",
+      "negative": "tampered_tag",
+      "keyHex": "78bd08a70d8ea3c1af596d01dd114341bf3ab14ec99f88ebdcf7a7b7890c4fff",
+      "nonceHex": "1d397422d689510b1eae6ac1d0d3df795607d30d09842e54",
+      "wire": {
+        "version": "v2",
+        "ciphertext": "Q_OWy2CPE4J8qkx5wg43XGaCQNFXojXPbw",
+        "nonce": "HTl0ItaJUQsermrB0NPfeVYH0w0JhC5U"
+      },
+      "expectedError": "decrypt"
+    },
+    {
+      "id": "wrong-key",
+      "name": "wrong key",
+      "negative": "wrong_key",
+      "keyHex": "ca17d5bcb69f71a11f3529fbc7ed1d7d6ac2ac404b919b1a93cac7d04e752052",
+      "nonceHex": "1d397422d689510b1eae6ac1d0d3df795607d30d09842e54",
+      "wire": {
+        "version": "v2",
+        "ciphertext": "Q_OWy2CPE4J8qkx5wg43XGaCQNFXojXPbg",
+        "nonce": "HTl0ItaJUQsermrB0NPfeVYH0w0JhC5U"
+      },
+      "expectedError": "decrypt"
+    }
+  ]
+}

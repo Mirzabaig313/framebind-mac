@@ -1,0 +1,135 @@
+{
+  "description": "Vault field encryptedValue (formats §6.3): JSON.stringify(EncryptionResult) under the account key directly (no DEK). expected.kind: \"empty\" = the \" \" placeholder, read as \"\" and never decrypted (\"\" is written back as \" \"); \"whitespace\" = any other value that is empty after JavaScript String.prototype.trim() (JS trim() whitespace: includes U+FEFF and U+00A0 but not U+0085, unlike Rust char::is_whitespace), returned verbatim and never decrypted or encrypted; \"legacyPlaintext\" = not JSON with truthy version, ciphertext and nonce (after a JS-trimmed leading \"{\"), shown as stored; \"decrypted\"; \"undecryptable\" = looks encrypted but fails to open, kept and written back unchanged on save. encryptedValueUtf8Hex spells out each non-encrypted value byte for byte.",
+  "generator": "libsodium-wrappers 0.8.4",
+  "cases": [
+    {
+      "id": "encrypted-username",
+      "name": "encrypted username",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "nonceHex": "6f6703b0a1bc1293c4f8668f1db72d92e8415d2af6184273",
+      "encryptedValue": "{\"version\":\"v2\",\"ciphertext\":\"bn7dan1uhubUm-aImCcHf8s8cyNYaP0\",\"nonce\":\"b2cDsKG8EpPE-GaPHbctkuhBXSr2GEJz\"}",
+      "expected": {
+        "kind": "decrypted",
+        "value": "octocat"
+      }
+    },
+    {
+      "id": "encrypted-multibyte-password",
+      "name": "encrypted multi-byte password",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "nonceHex": "b07c09092a9a2ad92b7dd29807a9a3b70bb863f9d2af21fd",
+      "encryptedValue": "{\"version\":\"v2\",\"ciphertext\":\"YDXYeeLrVKKfIb-iQna5mGyEvN48a_H7BvZ5wmk16Y0Cv5a9ae-qEjsCU7Y\",\"nonce\":\"sHwJCSqaKtkrfdKYB6mjtwu4Y_nSryH9\"}",
+      "expected": {
+        "kind": "decrypted",
+        "value": "pä$$wörd 🔑 with spaces "
+      }
+    },
+    {
+      "id": "empty-placeholder",
+      "name": "empty-value placeholder",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "encryptedValue": " ",
+      "encryptedValueUtf8Hex": "20",
+      "expected": {
+        "kind": "empty"
+      }
+    },
+    {
+      "id": "whitespace-ascii",
+      "name": "whitespace only, not the placeholder",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "encryptedValue": "  \t ",
+      "encryptedValueUtf8Hex": "20200920",
+      "expected": {
+        "kind": "whitespace",
+        "value": "  \t "
+      }
+    },
+    {
+      "id": "whitespace-bom-only",
+      "name": "only U+FEFF (JS trim whitespace)",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "encryptedValue": "\ufeff",
+      "encryptedValueUtf8Hex": "efbbbf",
+      "expected": {
+        "kind": "whitespace",
+        "value": "\ufeff"
+      }
+    },
+    {
+      "id": "whitespace-nbsp-and-spaces",
+      "name": "U+00A0 with spaces (JS trim whitespace)",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "encryptedValue": "\u00a0 \u00a0",
+      "encryptedValueUtf8Hex": "c2a020c2a0",
+      "expected": {
+        "kind": "whitespace",
+        "value": "\u00a0 \u00a0"
+      }
+    },
+    {
+      "id": "nel-only",
+      "name": "only U+0085 (not JS trim whitespace)",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "encryptedValue": "\u0085",
+      "encryptedValueUtf8Hex": "c285",
+      "expected": {
+        "kind": "legacyPlaintext",
+        "value": "\u0085"
+      }
+    },
+    {
+      "id": "legacy-plaintext",
+      "name": "legacy plaintext",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "encryptedValue": "hunter2",
+      "encryptedValueUtf8Hex": "68756e74657232",
+      "expected": {
+        "kind": "legacyPlaintext",
+        "value": "hunter2"
+      }
+    },
+    {
+      "id": "legacy-json-missing-nonce",
+      "name": "legacy: JSON missing nonce",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "encryptedValue": "{\"version\":\"v2\",\"ciphertext\":\"AAAA\"}",
+      "encryptedValueUtf8Hex": "7b2276657273696f6e223a227632222c2263697068657274657874223a2241414141227d",
+      "expected": {
+        "kind": "legacyPlaintext",
+        "value": "{\"version\":\"v2\",\"ciphertext\":\"AAAA\"}"
+      }
+    },
+    {
+      "id": "other-account-key",
+      "name": "encrypted under another account key",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "nonceHex": "30644a46b4b34515a2546d3839b3d462aa6070bee66586f4",
+      "encryptedValue": "{\"version\":\"v2\",\"ciphertext\":\"QLq2WO4OO631YOUAo49o3ZbmQoCFldvVmMMUWil22K32YRvU\",\"nonce\":\"MGRKRrSzRRWiVG04ObPUYqpgcL7mZYb0\"}",
+      "expected": {
+        "kind": "undecryptable"
+      }
+    },
+    {
+      "id": "numeric-version",
+      "name": "looks encrypted, numeric version",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "encryptedValue": "{\"version\":2,\"ciphertext\":\"AAAA\",\"nonce\":\"AAAA\"}",
+      "encryptedValueUtf8Hex": "7b2276657273696f6e223a322c2263697068657274657874223a2241414141222c226e6f6e6365223a2241414141227d",
+      "expected": {
+        "kind": "undecryptable"
+      }
+    },
+    {
+      "id": "encrypted-leading-whitespace",
+      "name": "encrypted with leading whitespace",
+      "accountKeyHex": "db501ec4c093752a2dc3b88604f9d59101b66b1137b9345bb89e0c47b3da0ff0",
+      "nonceHex": "cb4ef1ae1c63bdfb51823fbb624ca62ec21d4e8305b9cbe6",
+      "encryptedValue": "  \n{\"version\":\"v2\",\"ciphertext\":\"VwEi6pLgZ5BPMWYD7UlBKpeku2qRGXv3Wh5k\",\"nonce\":\"y07xrhxjvftRgj-7YkymLsIdToMFucvm\"}",
+      "expected": {
+        "kind": "decrypted",
+        "value": "still opens"
+      }
+    }
+  ]
+}

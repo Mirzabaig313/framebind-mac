@@ -1,0 +1,30 @@
+{
+  "description": "Device verification code (formats §4.3): digest = crypto_generichash(16, pk, null) (unkeyed BLAKE2b with outlen 16 in the parameter block, not a truncated BLAKE2b-512); code = upper(hex(digest[0..8])) in four groups of four.",
+  "generator": "libsodium-wrappers 0.8.4",
+  "cases": [
+    {
+      "name": "all-zero public key",
+      "publicKeyHex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "digest16Hex": "ff0f22492f44bac4c4b30ae58d0e8daa",
+      "code": "FF0F 2249 2F44 BAC4"
+    },
+    {
+      "name": "public key bytes 1..32",
+      "publicKeyHex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+      "digest16Hex": "2dccd599abfe1920a1cff8a735823143",
+      "code": "2DCC D599 ABFE 1920"
+    },
+    {
+      "name": "X25519 public key from seed fingerprint-0",
+      "publicKeyHex": "e3bfde0bdc07046809c09eb68f6757aa8e1680bef6eac16da1a45009e8af334b",
+      "digest16Hex": "bd6a6f347d79f6cad1f5853ddb0a75c1",
+      "code": "BD6A 6F34 7D79 F6CA"
+    },
+    {
+      "name": "X25519 public key from seed fingerprint-1",
+      "publicKeyHex": "cd35b27c969450cefc31240ba68d872a9c612d71f0349f2b4a07ec847b761609",
+      "digest16Hex": "6de6e3bc1bf28c7f94258f10577ea305",
+      "code": "6DE6 E3BC 1BF2 8C7F"
+    }
+  ]
+}

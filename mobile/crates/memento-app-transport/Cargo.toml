@@ -1,0 +1,20 @@
+[package]
+name = "memento-app-transport"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# memento-core's `Transport` over the framework's HTTPS plugin: the Android app's HTTP stack.
+# A plain crate, not a plugin crate: the plugin and its channel are the framework's.
+[dependencies]
+# `CancelToken`, which `Https::send` takes.
+framebind-core = { path = "../../../framebind/crates/framebind-core" }
+framebind-plugin-https = { path = "../../../framebind/plugins/https/rust" }
+memento-core = { path = "../memento-core" }
+# Wipes the joined URL and the path the adapter takes over from memento-core's request.
+zeroize.workspace = true
+
+# The harness the tests build an app and a fake platform half with.
+[dev-dependencies]
+framebind-test = { path = "../../../framebind/crates/framebind-test" }
