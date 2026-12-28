@@ -1,25 +1,23 @@
-//! The Live Activity: when a live update is one, what the Swift code gets of it, and what its
-//! answers become.
-
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use framebind_core::Rgba;
 use framebind_core::plugin::PluginError;
+use framebind_notice_center::testing::{Asked, FakeCenter};
 use framebind_plugin_live_update::platform::{
     ACCESS, LiveSurface, OPEN_PROMOTION_SETTINGS, PostedContent, Removal, SHOW,
 };
 use framebind_plugin_live_update::{Point, Progress, Segment};
 
-use super::fake::{Asked, FakeActivities, FakeCenter, ShownActivity};
+use super::fake::{FakeActivities, ShownActivity};
 use super::{
     HIDDEN, LONG, SHOWN, UNLESS_HIDDEN, answer, driver, driver_within, end_all, full, post,
     show_reply, surface,
 };
 use crate::activity::{
-    ACCESS_OFF, ACCESS_ON, ANSWER_DONE, ANSWER_REMOVED, ActivityContent, PROGRESS_DETERMINATE,
-    PROGRESS_INDETERMINATE, PROGRESS_JOURNEY, PROGRESS_NONE,
+    ACCESS_OFF, ACCESS_ON, ANSWER_DONE, ANSWER_OUT_OF_TIME, ANSWER_REMOVED, ANSWER_UNAVAILABLE,
+    ActivityContent, PROGRESS_DETERMINATE, PROGRESS_INDETERMINATE, PROGRESS_JOURNEY, PROGRESS_NONE,
 };
 
 fn fakes(access: i32) -> (Arc<FakeCenter>, Arc<FakeActivities>) {
@@ -27,7 +25,6 @@ fn fakes(access: i32) -> (Arc<FakeCenter>, Arc<FakeActivities>) {
     (Arc::new(FakeCenter::new()), Arc::new(activities))
 }
 
-/// What the Swift code gets of a full live update with this lock screen mode.
 fn shown_with(lock_screen: &[u8]) -> ShownActivity {
     let (center, activities) = fakes(ACCESS_ON);
     let reply = show_reply(&driver(&center, Some(&activities)), full(1, lock_screen));
@@ -36,7 +33,6 @@ fn shown_with(lock_screen: &[u8]) -> ShownActivity {
     activities.read(|state| state.shown.remove(0))
 }
 
-/// A hidden live update's activity.
 fn title_and_progress() -> ShownActivity {
     ShownActivity {
         slot: 0,
@@ -157,6 +153,72 @@ fn without_activities_a_notification_shows() {
     }
 }
 
+/// The app has no entitlement for one, say: ActivityKit tells it only at the start.
+#[test]
+fn a_refused_activity_becomes_a_notification() {
+    let (center, activities) = fakes(ACCESS_ON);
+    activities.read(|state| state.show_answer = ANSWER_UNAVAILABLE);
+    let driver = driver(&center, Some(&activities));
+    assert_eq!(show_reply(&driver, full(1, SHOWN)), [0, 3], "not promoted");
+    assert_eq!(center.read(|state| state.posted.len()), 1);
+}
+
+#[test]
+fn a_refused_one_keeps_its_notification() {
+    let (center, activities) = fakes(ACCESS_ON);
+    activities.read(|state| state.show_answer = ANSWER_UNAVAILABLE);
+    let driver = driver(&center, Some(&activities));
+    let _first = post(&driver, full(1, SHOWN));
+    // ActivityKit would take it now.
+    activities.read(|state| state.show_answer = ANSWER_DONE);
+    let _later = post(&driver, full(1, SHOWN));
+    let banners = center.read(|state| state.posted.iter().map(|p| p.is_first).collect::<Vec<_>>());
+    assert_eq!(banners, [true, false]);
+    assert_eq!(activities.read(|state| state.shown.len()), 1);
+    assert_eq!(end_all(&driver).answer(), Ok(Vec::new()));
+    assert!(center.read(|state| state.list.is_empty()));
+}
+
+/// The user turned them off between the look and the start.
+#[test]
+fn a_refusal_says_that_activities_are_off() {
+    let (center, activities) = fakes(ACCESS_ON);
+    activities.read(|state| {
+        state.show_answer = ANSWER_UNAVAILABLE;
+        state.access_after_a_show = Some(ACCESS_OFF);
+    });
+    let reply = show_reply(&driver(&center, Some(&activities)), full(1, SHOWN));
+    assert_eq!(reply, [0, 2]);
+    assert_eq!(center.read(|state| state.posted.len()), 1);
+}
+
+#[test]
+fn a_refused_one_needs_the_permission_to_post() {
+    let (center, activities) = fakes(ACCESS_ON);
+    center.read(|state| state.status = 1);
+    activities.read(|state| state.show_answer = ANSWER_UNAVAILABLE);
+    let reply = show_reply(&driver(&center, Some(&activities)), full(1, SHOWN));
+    assert_eq!(reply, [1, 3], "the app is told that notifications are off");
+}
+
+/// The notification that replaced a refused activity lands after its show gave up.
+#[test]
+fn a_refused_ones_late_notification_is_ended() {
+    let (center, activities) = fakes(ACCESS_ON);
+    activities.read(|state| state.show_answer = ANSWER_UNAVAILABLE);
+    center.read(|state| {
+        state.holds = Some(Asked::Post);
+        state.takes_posts_late = true;
+    });
+    let driver = driver_within(&center, Some(&activities), Duration::from_millis(20));
+    let show = driver.call(SHOW, full(1, SHOWN));
+    assert!(matches!(show.answer(), Err(PluginError::Plugin { .. })));
+    let removals = center.read(|state| state.removed.len());
+    center.release();
+    center.wait_until(|state| state.removed.len() > removals);
+    assert!(center.read(|state| state.list.is_empty()));
+}
+
 #[test]
 fn a_live_update_keeps_its_form() {
     for (first, then) in [(ACCESS_ON, ACCESS_OFF), (ACCESS_OFF, ACCESS_ON)] {
@@ -228,13 +290,58 @@ fn an_end_is_done_when_both_are() {
     let (center, activities) = fakes(ACCESS_ON);
     let surface = surface(&center, Some(&activities), LONG);
     // 3 is no answer of an end: an activity that is known to be on screen is a failure.
-    for answer in [0, ANSWER_REMOVED, 3, 99] {
+    for answer in [
+        0,
+        ANSWER_REMOVED,
+        3,
+        ANSWER_UNAVAILABLE,
+        ANSWER_OUT_OF_TIME,
+        99,
+    ] {
         activities.read(|state| state.end_answer = answer);
         let removals = center.read(|state| state.removed.len());
         assert!(surface.end(0).is_err(), "answer {answer}");
         let removed = center.read(|state| state.removed.len());
         assert_eq!(removed, removals + 1, "the notification goes all the same");
     }
+}
+
+/// The system took the end's background task back. The retry a second later begins none: the system
+/// would kill the app with it.
+#[test]
+fn an_end_that_ran_out_of_time_holds_no_app_again() {
+    let (center, activities) = fakes(ACCESS_ON);
+    center.read(|state| state.gives_background_time = true);
+    activities.read(|state| state.end_answer = ANSWER_OUT_OF_TIME);
+    let surface = surface(&center, Some(&activities), LONG);
+    assert!(surface.end_all().is_err());
+    let begun = center.read(|state| state.tasks_begun);
+    center.pass_time(2_000);
+    activities.read(|state| state.end_answer = ANSWER_DONE);
+    assert_eq!(surface.end_all(), Ok(Removal::Done));
+    assert_eq!(center.read(|state| state.tasks_begun), begun);
+    center.pass_time(10_000);
+    assert_eq!(surface.end_all(), Ok(Removal::Done));
+    assert_eq!(
+        activities.read(|state| state.held_app.clone()),
+        [true, false, true]
+    );
+    assert_eq!(center.read(|state| state.tasks_begun), begun + 1);
+}
+
+/// The notifications' own task ran out, and the next end is an activity's.
+#[test]
+fn an_expiry_of_the_centers_counts_for_activities() {
+    let (center, activities) = fakes(ACCESS_ON);
+    center.read(|state| state.gives_background_time = true);
+    let surface = surface(&center, Some(&activities), LONG);
+    assert_eq!(surface.end(0), Ok(Removal::Done));
+    center.expire_background_time();
+    assert_eq!(surface.end(0), Ok(Removal::Done));
+    assert_eq!(
+        activities.read(|state| state.held_app.clone()),
+        [true, false]
+    );
 }
 
 #[test]
@@ -256,7 +363,7 @@ fn an_end_all_behind_a_show_ends_it() {
     assert_eq!(activities.read(|state| state.ended.clone()), [None, None]);
 }
 
-/// The engine gives a hidden live update's title and progress only; the activity does not rely on
+/// The engine gives only a hidden live update's title and progress; the activity does not rely on
 /// it.
 #[test]
 fn a_hidden_activity_drops_the_rest() {
@@ -285,7 +392,6 @@ fn a_silent_activitykit_holds_no_notification() {
     let surface = surface(&center, Some(&activities), LONG);
     std::thread::scope(|scope| {
         let end = scope.spawn(|| surface.end_all());
-        // Both were asked while ActivityKit says nothing.
         activities.wait_until(|state| state.ended.len() == 1);
         center.wait_until(|state| state.removed.len() == 1);
         let done = activities.read(|state| state.held.remove(0));
@@ -318,7 +424,6 @@ fn an_end_that_gives_up_is_forgotten() {
     assert_eq!(forgotten.load(Ordering::SeqCst), 1);
 }
 
-/// The engine makes a removal again by itself, for as long as an activity is on screen.
 #[test]
 fn an_activity_still_on_screen_fails_the_end_all() {
     let (center, activities) = fakes(ACCESS_ON);
@@ -334,8 +439,7 @@ fn an_activity_still_on_screen_fails_the_end_all() {
 fn a_closed_half_starts_no_activity() {
     let (center, activities) = fakes(ACCESS_ON);
     let surface = surface(&center, Some(&activities), LONG);
-    let closing = surface.closing();
-    closing.store(true, Ordering::SeqCst);
+    surface.notices.close();
     let half = crate::half::LiveUpdateHalf::with_surface(Some(surface));
     let driver = framebind_test::plugin::half::HalfDriver::new(Arc::new(half));
     assert!(driver.call(SHOW, full(1, SHOWN)).answer().is_err());

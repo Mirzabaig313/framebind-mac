@@ -1,0 +1,6 @@
+<Project>
+  <!-- From AwAUI's app template: `-p:NativeAot=true` switches on PublishAot here, so that restore already sees it. -->
+  <PropertyGroup>
+    <PublishAot Condition="'$(NativeAot)' == 'true'">true</PublishAot>
+  </PropertyGroup>
+</Project>

@@ -19,7 +19,6 @@ enum Kind {
 /// How long a post is on its way at most.
 const ON_ITS_WAY_MS: u32 = 900;
 
-/// What goes wrong with the next call of its kind.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Trouble {
     Fails,
@@ -33,12 +32,11 @@ enum Trouble {
     IsOff,
 }
 
-/// A post that lands later.
 struct OnItsWay {
     id: NotificationId,
     is_show: bool,
     title: String,
-    /// How long it is on its way; `None` for as long as its surface has said nothing of it.
+    /// `None` for as long as its surface has said nothing of it.
     left_ms: Option<u32>,
     late: Option<LatePost>,
 }
@@ -55,7 +53,6 @@ struct Things {
     is_stuck: bool,
 }
 
-/// A system for the random orders, with every kind of fault.
 struct Model {
     kind: Kind,
     things: Mutex<Things>,
@@ -75,16 +72,22 @@ impl Model {
         self.things.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn hang(&self) {
+    /// The next trouble of the kind that `of` names. A hang counts from here on: a recovery between the
+    /// two would be missed, and the method would hang for good.
+    fn take_trouble(&self, of: fn(&mut Things) -> &mut Option<Trouble>) -> Option<Trouble> {
         let mut things = self.lock();
-        things.is_stuck = true;
+        let trouble = of(&mut things).take();
+        things.is_stuck |= trouble == Some(Trouble::Hangs);
+        trouble
+    }
+
+    fn hang(&self) {
         let waited = self
             .recovered
-            .wait_timeout_while(things, HANG_GUARD, |things| things.is_stuck);
+            .wait_timeout_while(self.lock(), HANG_GUARD, |things| things.is_stuck);
         drop(waited);
     }
 
-    /// Lands what `is_over` its way.
     fn land(&self, is_over: impl Fn(&OnItsWay) -> bool) {
         let mut things = self.lock();
         let landed: Vec<OnItsWay> = things.on_their_way.extract_if(.., |p| is_over(p)).collect();
@@ -136,8 +139,9 @@ impl Model {
                 return Err(SurfaceError::Failed);
             }
             Some(Trouble::Hangs) => {
+                things.is_stuck = true;
                 drop(things);
-                // The id is held by the call alone.
+                // Only the call holds the id.
                 drop(late);
                 self.hang();
                 things = self.lock();
@@ -150,7 +154,6 @@ impl Model {
         Ok(PostAnswer::Taken)
     }
 
-    /// Whether the removal is made.
     fn begin_removal(&self, trouble: Option<Trouble>) -> Result<(), SurfaceError> {
         match trouble {
             Some(Trouble::Hangs) => {
@@ -217,7 +220,6 @@ impl TestSystem for Model {
                 self.land(|post| post.late.is_some());
             }
             _ => {
-                // The time of a scheduled one comes.
                 let at = things.scheduled.iter().position(|(.., can_come)| *can_come);
                 if let Some(at) = at {
                     let (id, title, _) = things.scheduled.remove(at);
@@ -236,6 +238,10 @@ impl TestSystem for Model {
             post.left_ms = post.left_ms.map(|left| left.saturating_sub(millis));
         }
         self.land(|post| post.left_ms == Some(0));
+    }
+
+    fn is_hanging(&self) -> Option<bool> {
+        Some(self.lock().is_stuck)
     }
 
     fn recover(&self) {
@@ -284,7 +290,7 @@ impl NoticeSurface for Handle {
     }
 
     fn remove_shown(&self, ids: &[NotificationId]) -> Result<Removal, SurfaceError> {
-        let trouble = self.0.lock().remove_shown.take();
+        let trouble = self.0.take_trouble(|things| &mut things.remove_shown);
         self.0.begin_removal(trouble)?;
         self.0.lock().shown.retain(|(id, _)| !ids.contains(id));
         Ok(match self.0.kind {
@@ -294,7 +300,7 @@ impl NoticeSurface for Handle {
     }
 
     fn remove_scheduled(&self, ids: &[NotificationId]) -> Result<(), SurfaceError> {
-        let trouble = self.0.lock().remove_scheduled.take();
+        let trouble = self.0.take_trouble(|things| &mut things.remove_scheduled);
         self.0.begin_removal(trouble)?;
         let is_kept = |(id, ..): &(NotificationId, String, bool)| !ids.contains(id);
         self.0.lock().scheduled.retain(is_kept);

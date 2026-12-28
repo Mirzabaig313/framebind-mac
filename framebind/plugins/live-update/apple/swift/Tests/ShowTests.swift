@@ -4,7 +4,6 @@ import os
 
 @testable import LiveActivityParts
 
-/// Shows: their order, what they answer, and an end that comes before, during and after one.
 final class ShowTests: XCTestCase {
     func testAFirstShowStartsAndALaterOneUpdates() {
         let calls = Calls()
@@ -39,7 +38,7 @@ final class ShowTests: XCTestCase {
     }
 
     func testALaterShowOfNoActivityIsRemoved() {
-        // One of an earlier run is not this run's to update.
+        // An activity of an earlier run is not this run's to update.
         let calls = Calls([FakeActivity("old", slot: 0)])
         let show = calls.show("T", isFirst: false)
         arrives(show.first)
@@ -66,6 +65,14 @@ final class ShowTests: XCTestCase {
         let show = calls.show("T")
         arrives(show.first)
         XCTAssertEqual(show.all, [.failed])
+    }
+
+    func testAnAppWithNoActivitiesIsTold() {
+        let calls = Calls()
+        calls.system.refuseRequests(with: LiveUnavailable())
+        let show = calls.show("T")
+        arrives(show.first)
+        XCTAssertEqual(show.all, [.unavailable])
     }
 
     func testAStateOver4KBFailsAtOnce() {
@@ -149,7 +156,7 @@ final class ShowTests: XCTestCase {
         let calls = Calls()
         let ended = Answers()
         let activities = calls.activities
-        calls.system.beforeRequest { activities.end([0], ended.answer()) }
+        calls.system.beforeRequest { activities.end([0], holdsApp: true, ended.answer()) }
         let show = calls.show("late")
         arrives(show.first, ended.first)
         XCTAssertEqual([show.all, ended.all], [[.done], [.done]])
@@ -197,7 +204,7 @@ final class ShowTests: XCTestCase {
         XCTAssertEqual(end.all, [.done])
     }
 
-    /// Shows and ends from several threads: no order of them loses an answer or gives a second.
+    /// No order of calls from several threads loses an answer or gives a second one.
     func testManyAtOnceAreEachAnsweredOnce() {
         let calls = Calls()
         let given = OSAllocatedUnfairLock(initialState: [Answers]())
@@ -215,7 +222,7 @@ final class ShowTests: XCTestCase {
                 return !answers.all.isEmpty
             }
         }
-        // Ends that nobody waits for run out of time here, and give their threads back.
+        // The ends that nobody waits for run out of time here and give their threads back.
         calls.system.advance(.seconds(5))
         let last = calls.end(nil)
         arrives(last.first)

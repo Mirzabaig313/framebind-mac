@@ -1,14 +1,13 @@
-//! Random orders of an app's calls over a screen that fails, hangs and is late, always the same ones:
-//! nothing that ended may be left once it works again.
+//! Random orders of an app's calls over a screen that fails, hangs and is late, always the same
+//! ones: nothing that ended may be left once it works again.
 
 use std::collections::VecDeque;
 use std::fmt::Write;
 use std::sync::Condvar;
 
 use super::*;
-use crate::platform::{END, END_ALL};
+use crate::platform::{END, END_ALL, MAX_CLOSE_REMOVAL_MS};
 
-/// The start of the numbers that choose the orders.
 const SEED: u64 = 0x6c69_7665_2075_7064;
 
 /// How long a post is on its way at most: less than the second removal waits.
@@ -22,7 +21,6 @@ enum Kind {
     OnlyAsks,
 }
 
-/// What goes wrong with the next show.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Trouble {
     Fails,
@@ -226,7 +224,7 @@ impl LiveSurface for Handle {
     }
 }
 
-/// A small generator (splitmix64), so that the orders need no package.
+/// A small generator (splitmix64), which needs no package.
 struct Random(u64);
 
 impl Random {
@@ -276,7 +274,7 @@ impl Order {
         format!("title {}", self.last_title)
     }
 
-    /// The first thing that is wrong at a close beside a removal that hangs.
+    /// Returns the first thing that is wrong at a close beside a removal that hangs.
     fn step(&mut self, random: &mut Random) -> Result<(), String> {
         match random.below(100) {
             0..25 => {
@@ -349,7 +347,7 @@ impl Order {
         self.engine.advance(millis);
     }
 
-    /// Makes a call. Its answer, when it came at once.
+    /// Returns the answer when it came at once.
     fn call(
         &mut self,
         method: u32,
@@ -359,7 +357,9 @@ impl Order {
         let engine = Arc::clone(&self.engine);
         // Its own thread catches the panic of a show, as a host does.
         let running = std::thread::spawn(move || engine.call(call));
+        let begun = std::time::Instant::now();
         while !running.is_finished() {
+            assert!(begun.elapsed() < 3 * HANG_GUARD, "the call never returns");
             if self.model.lock().is_stuck {
                 return self.close_beside_a_hang().map(|()| None);
             }
@@ -369,11 +369,15 @@ impl Order {
         Ok(answers.try_recv().ok())
     }
 
-    /// Whether the pace thread hangs in a removal by now: then the app closes.
+    /// Waits until the pace thread did what was due. When it hangs in a removal, the app closes.
     fn look_for_a_hang(&mut self) -> Result<(), String> {
-        std::thread::sleep(Duration::from_micros(200));
-        if self.model.lock().is_stuck {
-            return self.close_beside_a_hang();
+        let begun = std::time::Instant::now();
+        while !self.engine.has_paused() {
+            if self.model.lock().is_stuck {
+                return self.close_beside_a_hang();
+            }
+            assert!(begun.elapsed() < HANG_GUARD, "the pace thread never pauses");
+            std::thread::sleep(Duration::from_micros(50));
         }
         Ok(())
     }
@@ -398,10 +402,20 @@ impl Order {
         let engine = Arc::clone(&self.engine);
         let running = std::thread::spawn(move || engine.close());
         let mut looks = 0_u32;
+        let begun = std::time::Instant::now();
         while !running.is_finished() {
+            assert!(begun.elapsed() < 3 * HANG_GUARD, "the close never returns");
             looks += 1;
-            // Real time for the threads, then the engine's own.
-            if looks.is_multiple_of(20) {
+            // Real time for the threads, then the engine's own. The close waits its bound for the
+            // removal beside one that hangs, so the clock stands still until that one is over. One
+            // that plainly does not come has the whole bound pass at once, well before the hang
+            // itself ends and all is removed after it.
+            let awaits_removal = self.model.kind == Kind::Prompt
+                && self.model.lock().is_stuck
+                && !self.model.titles().is_empty();
+            if awaits_removal && begun.elapsed() > HANG_GUARD / 2 {
+                self.engine.advance(MAX_CLOSE_REMOVAL_MS);
+            } else if looks.is_multiple_of(20) && !awaits_removal {
                 self.engine.advance(50);
             }
             std::thread::sleep(Duration::from_micros(50));
@@ -416,7 +430,9 @@ impl Order {
     }
 
     fn wait_until_idle(&self) {
+        let begun = std::time::Instant::now();
         while !self.engine.is_idle() {
+            assert!(begun.elapsed() < HANG_GUARD, "the engine is never idle");
             std::thread::sleep(Duration::from_micros(100));
             self.pass(500);
         }
@@ -455,7 +471,6 @@ impl Order {
         self.look()
     }
 
-    /// Whether something that is over is on screen.
     fn look(&self) -> Result<(), String> {
         let shown = self.model.titles();
         let left = shown.iter().find(|title| self.over.contains(title));

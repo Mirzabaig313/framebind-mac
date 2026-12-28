@@ -336,6 +336,8 @@ After P2 and R5. DR-10.
 
 ### Task PA1: The `Path` type (U12, paths) (size: S; tier: design judgment, `opus` `high`)
 
+**Taken out of 0.1.0 on 2026-12-28:** nothing could draw a `Path` yet, and a public type cannot be taken back quietly after a release. The type, its tests and `framebind-test`'s `path_wipe` are in the history at ce810966e; it comes back with PA3, which draws it.
+
 Starts now (core only). DR-9; Q1 (answered: paths in).
 
 **What it adds:** `framebind_core::Path` (`#[non_exhaustive]`, `Path::new()`, `move_to`, `line_to`, `quad_to`, `cubic_to`, `close`, in dp; `is_cut`; `bounds`; a hand-written `Debug` that prints the verb and point counts only, rule 7), `FillRule` (`#[non_exhaustive]`: `NonZero`, `EvenOdd`), `MAX_PATH_VERBS` (1,024) and `MAX_PATH_POINTS` (4,096), each a row in `docs/architecture.md` §14 with its behaviour at the bound (refused; the path keeps what it had and `is_cut` is true). A point that is not finite is refused the same way, without cutting the path. In `crates/framebind-core/src/path/mod.rs` (new).

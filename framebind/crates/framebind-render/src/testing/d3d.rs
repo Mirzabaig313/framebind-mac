@@ -1,16 +1,14 @@
-//! The Direct3D 11 renderer for tests and tools: draws a [`Scene`] off-screen on a Direct3D 11
-//! device and reads the image back. It is test support, as
-//! [`reference`](mod@crate::testing::reference) is, and exists on Windows only.
+//! The Direct3D 11 renderer for tests and tools (Windows only): draws a [`Scene`] off-screen and
+//! reads the image back with the default renderer stages, the clamped set and the opaque path with
+//! depth among them. Glass surfaces are drawn as their fallback quads, as
+//! [`render`](crate::testing::reference::render) does.
 //!
-//! It draws the position-coordinate shader set with every glass surface as its fallback quad, the
-//! routing of [`render`](crate::testing::reference::render). Keep one handle for a scene's frames:
-//! the text painter's uploads arrive a frame at a time, and a new handle starts with empty atlases.
+//! Keep one [`Renderer`] for all frames of a scene: the text painter sends its uploads a frame at a
+//! time, and a new renderer has empty atlases. Drop the renderer after any `Err`.
 //!
-//! A [`RenderError::Device`](crate::backend::RenderError::Device) code is the `HRESULT` of the call
-//! that failed, never a text; `0x887A0027` (`DXGI_ERROR_WAIT_TIMEOUT`) is the readback's wait ending
-//! before the frame did. A build with no bytecode for a shader is
-//! `Unsupported("d3d shaders not compiled")` at `new`. A failure the draw finds is returned by every
-//! later call; one the readback finds is not, so drop the renderer after any `Err`.
+//! The code of a [`RenderError::Device`] is the `HRESULT` of
+//! the call that failed. `0x887A0027` (`DXGI_ERROR_WAIT_TIMEOUT`) means that the frame did not
+//! finish in time.
 
 use crate::backend::{RenderError, TextureUpload};
 use crate::color::Rgba;
@@ -20,31 +18,30 @@ use crate::geometry::Size;
 use crate::scene::Scene;
 use crate::testing::reference::Image;
 
-/// A Direct3D 11 renderer for one surface size, on one device.
+/// A Direct3D 11 renderer for one surface size.
 pub struct Renderer {
     inner: crate::d3d::renderer::Renderer<Offscreen>,
 }
 
 impl Renderer {
-    /// A renderer for a surface of `surface` on `device`: the GPU's adapter, or WARP.
+    /// A renderer for a surface of `surface` pixels.
     ///
     /// # Errors
-    /// A side of 0 or past the device's largest texture is `Device(E_INVALIDARG)`; a build with no
-    /// bytecode is `Unsupported`; any failure to open the device or to make the renderer's objects is
-    /// `Device` with its `HRESULT`.
+    /// - `Device(E_INVALIDARG)`: a side is 0 or past the device's largest texture.
+    /// - `Unsupported("d3d shaders not compiled")`: this build holds no bytecode for a shader.
+    /// - `Device` with another `HRESULT`: Direct3D refused the device or an object.
     pub fn new(surface: Size, device: D3dDevice) -> Result<Renderer, RenderError> {
-        let inner = crate::d3d::renderer::open_offscreen(surface, device)?;
+        let config = crate::renderer_config::RendererConfig::new();
+        let inner = crate::d3d::renderer::open_offscreen(surface, device, &config)?;
         Ok(Renderer { inner })
     }
 
     /// Draws `scene` over `clear` and returns the frame's pixels.
     ///
-    /// A noted warning is `Err(Unsupported(kind))` for the first warning of the frame. A warning kind
-    /// is reported the first time and then at most once per 600 frames on one renderer, so a caller
-    /// drops the renderer after an `Err`.
-    ///
     /// # Errors
-    /// The errors of drawing and of the readback, as above.
+    /// The errors of drawing and of the readback, and `Unsupported(kind)` for the frame's first
+    /// warning. A renderer reports a kind of warning at most once per 600 frames, so a later frame
+    /// may lack one.
     pub fn draw(
         &mut self,
         scene: &Scene,
@@ -53,8 +50,7 @@ impl Renderer {
     ) -> Result<Image, RenderError> {
         self.inner.draw(scene, uploads, clear)?;
         let image = self.inner.read_image();
-        // Taken on every call that reaches the readback, so while the caller drops the renderer after
-        // an `Err` a warning belongs to its own frame and not to the next one.
+        // Taken before a readback error returns, so a warning never counts for the next frame.
         let warnings = self.inner.take_warnings();
         let image = image?;
         match warnings.first() {

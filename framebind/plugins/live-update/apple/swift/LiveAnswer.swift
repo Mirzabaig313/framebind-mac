@@ -1,12 +1,14 @@
 import os
 
-/// What became of a show or an end.
 enum LiveOutcome: Sendable {
     case failed, done, removed
+    /// For a show: a later try would be refused too.
+    case unavailable
+    /// For an end: the system took its background task back.
+    case outOfTime
 }
 
-/// A call's answer, given once: a second one does nothing, and one that every path dropped is a
-/// failure.
+/// The answer of one call. Only the first one counts, and without any the call has failed.
 final class LiveAnswer: Sendable {
     private let told: OSAllocatedUnfairLock<(@Sendable (LiveOutcome) -> Void)?>
 
@@ -21,8 +23,8 @@ final class LiveAnswer: Sendable {
     deinit { give(.failed) }
 }
 
-/// The background task of one end. It is let go once, also when that comes before the system has
-/// said how: the system can take the task back while it is being asked for.
+/// The background task of one end. `release` can come before `set`, since the system can take the
+/// task back while it is being asked for.
 final class LiveHold: Sendable {
     private struct State {
         var release: (@Sendable () -> Void)?
@@ -50,7 +52,7 @@ final class LiveHold: Sendable {
 }
 
 extension OSAllocatedUnfairLock {
-    /// The value, once: `nil` from then on. The caller runs or drops it with the lock free.
+    /// The value once, and nil from then on. The caller uses it outside the lock.
     fileprivate func take<Value: Sendable>() -> Value? where State == Value? {
         withLock { value in
             defer { value = nil }

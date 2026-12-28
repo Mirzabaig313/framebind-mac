@@ -4,22 +4,22 @@
 use std::fmt::Write;
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use framebind_core::plugin::{HalfCall, HalfReply, PlatformHalf, PluginError};
 
-use super::{engine_with_held_clock, pass_time, run_until_idle};
+use super::{Awaited, HANG_GUARD, awaited, engine_with_held_clock, pass_time, run_until_idle};
 use crate::platform::{CLEAR, NoticeEngine, NoticeSurface, REMOVE, SCHEDULE, SHOW, TapSink};
 use crate::posted::PostedNotification;
 use crate::{NotificationId, wire};
 
-/// The start of the numbers that choose the orders, the same in every run.
+/// The same orders in every run.
 const SEED: u64 = 0x6672_616d_6562_696e;
 
-/// The delay of every schedule, past every order's own time but for the last wait.
+/// Past every order's own time but for the last wait.
 const SCHEDULE_AHEAD_MS: u32 = 60_000;
 
-/// The ids that the orders use: few, so that calls meet on one.
+/// Few, so that calls meet on one.
 const ORDER_IDS: [u32; 3] = [0, 7, 23];
 
 /// A fake of a half's system, for [`check_random_orders`]. It outlives a run of the app, as what is
@@ -30,7 +30,7 @@ pub trait TestSystem: Send + Sync + 'static {
     /// The half's surface.
     type Surface: NoticeSurface;
 
-    /// The half's surface for a new run of the app, over this system.
+    /// The surface for a new run of the app, over this system.
     fn surface(self: &Arc<Self>, taps: TapSink) -> Self::Surface;
 
     /// The id and the title of each notification of the half's on screen.
@@ -39,16 +39,24 @@ pub trait TestSystem: Send + Sync + 'static {
     /// The same for each that is scheduled and has not come.
     fn scheduled(&self) -> Vec<(NotificationId, String)>;
 
-    /// Something goes wrong from now on, or late: whatever this system can do, chosen by `choice`,
-    /// any number. A post that fails and lands later, a removal that fails, a method that hangs, a
-    /// scheduled one whose time comes. What the system does with a post that its surface said no
-    /// more of is over before a second passed ([`pass_time`](Self::pass_time)), and before a later
-    /// post of the id.
+    /// Something goes wrong from now on, or late, chosen by `choice`, any number: a post that fails
+    /// and lands later, a removal that fails, a method that hangs, a scheduled one whose time
+    /// comes. What the system does with a post that its surface has dropped has to be over before a
+    /// second passed ([`pass_time`](Self::pass_time)), and before a later post of the id.
     fn disturb(&self, choice: u32);
 
     /// `millis` pass. For a system that is late by a time of its own.
     fn pass_time(&self, millis: u32) {
         let _ = millis;
+    }
+
+    /// Whether a method of the surface hangs; `None` for a system that does not say.
+    ///
+    /// Where it says so, time passes for the engine only while the call waits for a time or for a
+    /// method that hangs. Where it does not, time runs beside the call, and on a busy machine the
+    /// engine gives up on many a method that is only slow: the orders show less there.
+    fn is_hanging(&self) -> Option<bool> {
+        None
     }
 
     /// Everything works from now on: what hung returns, what is on its way lands.
@@ -84,7 +92,7 @@ pub fn check_random_orders<T: TestSystem>(make_system: impl Fn() -> Arc<T>, orde
     }
 }
 
-/// A small generator (splitmix64), so that the orders need no package.
+/// A small generator (splitmix64), which needs no package.
 struct Random(u64);
 
 impl Random {
@@ -109,7 +117,6 @@ impl Random {
 
 type Answers = Receiver<Result<Vec<u8>, PluginError>>;
 
-/// What the app asked for, in its order.
 enum Asked {
     Post {
         id: NotificationId,
@@ -220,7 +227,6 @@ impl<T: TestSystem> Order<T> {
         self.asked.push(Asked::Removal(id));
     }
 
-    /// The app ends and starts again.
     fn restart(&mut self, random: &mut Random) {
         self.system.recover();
         match random.below(3) {
@@ -235,16 +241,23 @@ impl<T: TestSystem> Order<T> {
         self.engine = engine_with_held_clock(|taps| system.surface(taps));
     }
 
-    /// Runs `call` on a thread of its own, and has time pass while it does not return.
+    /// Has time pass while the call does not return: it may wait for a time, or for a method that hangs.
     fn run(&self, call: impl FnOnce(&NoticeEngine<T::Surface>) + Send) {
         let engine = &self.engine;
         std::thread::scope(|scope| {
             let running = scope.spawn(|| call(engine));
+            let caller = running.thread().id();
+            let start = Instant::now();
             let mut looks = 0_u32;
             while !running.is_finished() {
+                assert!(start.elapsed() < 3 * HANG_GUARD, "a call never returns");
                 looks += 1;
-                if looks.is_multiple_of(8) {
-                    self.pass(250);
+                match (self.system.is_hanging(), awaited(engine, caller)) {
+                    (None, _) if looks.is_multiple_of(8) => self.pass(250),
+                    (Some(_), Some(Awaited::Time)) => self.pass(250),
+                    // Until the engine gives up on it: nothing else happens meanwhile.
+                    (Some(true), Some(Awaited::Method)) => self.pass(1_250),
+                    _ => {}
                 }
                 std::thread::sleep(Duration::from_micros(20));
             }
@@ -255,7 +268,7 @@ impl<T: TestSystem> Order<T> {
         run_until_idle(&self.engine, 500, || self.system.pass_time(500));
     }
 
-    /// The system works again and time passes. The first thing that is wrong then.
+    /// The system works again and time passes. Returns the first thing that is wrong then.
     fn finish(&mut self) -> Result<(), String> {
         self.system.recover();
         self.wait_until_idle();

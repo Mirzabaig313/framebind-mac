@@ -1,9 +1,4 @@
-//! The device tests (Windows): WARP draws every kind the backend draws as the CPU reference does, a
-//! steady frame allocates nothing, a removed device fails as `Device`, a refused picture marks its slot
-//! failed, and the bindings' constants are the ones the pure code names. A build with no bytecode
-//! fails them at the renderer's open (`d3d shaders not compiled`): they are the bytecode's first
-//! users. GitHub's Windows machine runs them: `cargo test -p framebind-render --lib d3d::tests::device`
-//! (and `--release` for the heap test).
+//! The device tests (Windows), most of them on WARP. They need the shaders' bytecode.
 
 use windows::Win32::Graphics::Dxgi::Common::{
     DXGI_FORMAT_R16G16B16A16_UINT, DXGI_FORMAT_R32_FLOAT, DXGI_FORMAT_R32_UINT,
@@ -21,28 +16,33 @@ use super::{DEVICE_REMOVED, DEVICE_RESET, fail_next_finish, refuse_picture_creat
 use crate::alloc_count::heap_ops;
 use crate::backend::{PictureUpload, RenderError, TextureSlot, TextureUpload};
 use crate::color::Rgba;
-use crate::geometry::{Rect, Size};
+use crate::cost::ClipRouting;
+use crate::draw_plan::FrameLayout;
+use crate::draw_plan::GlassForm;
+use crate::geometry::Size;
 use crate::picture_plan::WARN_PICTURE_CREATE_FAILED;
+use crate::renderer_config::{RendererConfig, RendererStage, StageChoice};
 use crate::scene::{ColorGlyph, Glyph, Line, Picture, Quad, Scene, Shadow};
+use crate::test_support::rect;
 use crate::testing::reference::{ReferenceAtlases, compare_rgba, render};
+use crate::warnings::WARN_STAGE_NEEDS;
 
-/// The largest channel difference WARP may show against the CPU reference: the bound
-/// for Metal on the scene set (D-RENDER-24), which the gallery's Direct3D bound tests hold too.
+/// The largest channel difference WARP may show against the CPU reference.
 const MAX_CHANNEL_DELTA: u8 = 4;
 
 const SURFACE: Size = Size { w: 64, h: 64 };
 const CLEAR: Rgba = Rgba(10, 20, 30, 255);
 
-fn rect(x: f32, y: f32, w: f32, h: f32) -> Rect {
-    Rect { x, y, w, h }
-}
-
 fn warp() -> Renderer<Offscreen> {
-    open_offscreen(SURFACE, D3dDevice::Warp).unwrap_or_else(|e| panic!("WARP opens: {e}"))
+    warp_with(&RendererConfig::new())
 }
 
-/// One of each kind the backend draws: a rounded quad with a border, a shadow, a line, a glyph at
-/// its size and one scaled, a colour glyph, a picture and a glass surface (its fallback quad).
+fn warp_with(config: &RendererConfig) -> Renderer<Offscreen> {
+    open_offscreen(SURFACE, D3dDevice::Warp, config).unwrap_or_else(|e| panic!("WARP opens: {e}"))
+}
+
+/// One of each kind, with a glyph at its size and one scaled. The glass surface is its fallback
+/// quad.
 fn every_kind_scene() -> Scene {
     let source = rect(0.0, 0.0, 8.0, 8.0);
     let mut scene = Scene::default();
@@ -94,8 +94,43 @@ fn every_kind_scene() -> Scene {
     scene
 }
 
-/// Both atlases a texture of 8 texels a side with a full region of known bytes, and an 8 by 8
-/// picture in slot 5.
+/// Every kind, then an opaque card over the left half that hides part of what came before.
+fn covered_scene() -> Scene {
+    let mut scene = every_kind_scene();
+    scene.push_quad(Quad {
+        bounds: rect(0.0, 10.0, 30.0, 40.0),
+        radii: [0.0; 4],
+        fill: Rgba(30, 90, 160, 255),
+        border_width: 0.0,
+        border: Rgba(0, 0, 0, 0),
+    });
+    scene
+}
+
+/// The stage choices with the layout each draws in and the warning it counts: the default, depth
+/// turned off by the lab, the opaque path off, every stage off, and the opaque path without the
+/// clamped set it needs.
+fn stage_choices() -> [(RendererConfig, FrameLayout, Option<&'static str>); 5] {
+    let off = StageChoice::Off;
+    let default = RendererConfig::new();
+    let runs = default.with_depth(false).with_lab_override(true);
+    let clamped_only = default.with_stage(RendererStage::OpaquePath, off);
+    let position_only = clamped_only.with_stage(RendererStage::ClampedClip, off);
+    let opaque_without_clamp = default.with_stage(RendererStage::ClampedClip, off);
+    [
+        (default, FrameLayout::Depth, None),
+        (runs, FrameLayout::Runs, None),
+        (clamped_only, FrameLayout::Plain, None),
+        (position_only, FrameLayout::Plain, None),
+        (
+            opaque_without_clamp,
+            FrameLayout::Plain,
+            Some(WARN_STAGE_NEEDS),
+        ),
+    ]
+}
+
+/// Both atlases filled, and a picture in slot 5.
 fn uploads() -> Vec<TextureUpload> {
     let grey = (0..64u8).map(|i| i * 4 + 3).collect();
     let color = (0..=255u8).map(|i| i ^ 0x5A).collect();
@@ -129,7 +164,6 @@ fn uploads() -> Vec<TextureUpload> {
     ]
 }
 
-/// Draws `scene` with `uploads` and reads the frame back.
 fn draw(renderer: &mut Renderer<Offscreen>, scene: &Scene, uploads: Vec<TextureUpload>) -> Vec<u8> {
     renderer.draw(scene, uploads, CLEAR).expect("drawn");
     let warnings = renderer.take_warnings();
@@ -162,13 +196,54 @@ fn warp_draws_every_kind_as_the_reference_does() {
         difference.max_channel_delta <= MAX_CHANNEL_DELTA,
         "{difference:?}"
     );
-    // Not the clear alone: the frame drew.
+    // Not the clear alone.
     assert_ne!(drawn, draw(&mut warp(), &Scene::default(), Vec::new()));
 }
 
-/// Rule 11: a steady frame makes no Rust heap operation, with the frame report on. Run it in a
-/// release build on the PC as well: `cargo test -p framebind-render --release --lib
-/// a_steady_frame_allocates_nothing`.
+#[test]
+fn warp_draws_each_stage_choice_as_the_reference_does() {
+    let scene = covered_scene();
+    let mut atlases = ReferenceAtlases::new();
+    atlases.apply(&uploads());
+    let reference = render(&scene, CLEAR, SURFACE, &atlases).image;
+    for (config, layout, warning) in stage_choices() {
+        let mut renderer = warp_with(&config);
+        renderer.draw(&scene, uploads(), CLEAR).expect("drawn");
+        let kinds: Vec<&str> = renderer.take_warnings().iter().map(|w| w.kind).collect();
+        assert_eq!(kinds, Vec::from_iter(warning), "{config:?}");
+        let drawn = renderer.read_image().expect("read back").pixels;
+        assert_eq!(renderer.parts.layout, layout, "{config:?}");
+        let difference = compare_rgba(&reference.pixels, &drawn, SURFACE.w);
+        assert!(
+            difference.max_channel_delta <= MAX_CHANNEL_DELTA,
+            "{layout:?}: {difference:?}"
+        );
+    }
+}
+
+/// As Vulkan's: the clip routing of the set in use, and no opaque path.
+#[test]
+fn the_report_prices_the_scene_as_vulkan_does() {
+    let scene = covered_scene();
+    for (config, layout, _) in stage_choices() {
+        let mut renderer = warp_with(&config);
+        renderer.parts.timing.set_on(true);
+        renderer.draw(&scene, uploads(), CLEAR).expect("drawn");
+        let cost = renderer.frame_report(Some(&scene)).expect("a report").cost;
+        let routing = if renderer.parts.stages.clamped {
+            ClipRouting::Clamped {
+                kept_lines: u32::MAX,
+            }
+        } else {
+            ClipRouting::FragmentTest
+        };
+        let wanted = scene.cost_routed(SURFACE, routing, GlassForm::Fallback);
+        assert_eq!(cost, wanted, "{layout:?}");
+        assert_eq!(cost.opaque_flat.instances, 0, "{layout:?}");
+        assert_eq!(cost.hidden.instances, 0, "{layout:?}");
+    }
+}
+
 #[test]
 fn a_steady_frame_allocates_nothing() {
     let mut renderer = warp();
@@ -191,7 +266,6 @@ fn a_steady_frame_allocates_nothing() {
     assert_eq!(ops, 0);
 }
 
-/// The ring keeps one memory for every frame, so a purge's wipe reaches what each of them wrote.
 #[test]
 fn a_wipe_of_the_ring_reaches_every_frames_instances() {
     let mut renderer = warp();
@@ -211,7 +285,7 @@ fn a_wipe_of_the_ring_reaches_every_frames_instances() {
     let (at, zeroed) = renderer.parts.ring.memory(&renderer.parts.gpu);
     assert!(zeroed, "both halves");
     assert!(mapped.iter().all(|&earlier| earlier == at), "one memory");
-    // And the ring draws on after it.
+    // The ring still works after a wipe.
     let drawn = draw(&mut renderer, &scene, Vec::new());
     assert_ne!(drawn, draw(&mut warp(), &Scene::default(), Vec::new()));
 }
@@ -229,7 +303,6 @@ fn device_removed_maps_to_device() {
         matches!(failed, Err(RenderError::Device(code)) if code == DXGI_ERROR_DEVICE_REMOVED.0),
         "{failed:?}"
     );
-    // Every later frame fails the same way, so the host drops the backend.
     let again = renderer.draw(&scene, Vec::new(), CLEAR);
     assert!(matches!(again, Err(RenderError::Device(code)) if code == DEVICE_REMOVED));
 }

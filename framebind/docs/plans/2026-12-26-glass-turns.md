@@ -1,6 +1,6 @@
 # Glass that turns light or dark (implementation plan)
 
-**On hold, do not build (the maintainer, 2026-12-26).** Apple's glass was measured on macOS 27.3 and does not turn by content, so our bar keeps its side and its dimming ([D-VIEW-16](../decisions.md#d-view-16)). This is kept for the case that iOS 27 is measured and does turn.
+**Closed on 2026-12-28, do not build.** Apple's glass was measured on macOS 27.3 and does not turn by content, so our bar keeps its side and its dimming ([D-VIEW-16](../decisions.md#d-view-16)). iOS 27 was measured on 2026-12-28 and does not turn ([result](../../benchmarks/results/apple/2026-12-28-tab-bar-ios27.md)). Kept as a record.
 
 **Status:** written on 2026-12-26. Nothing is built: tasks 2 and 3 were started and stopped the same day. The Mac half of task 1 is measured (execution notes). It plans [`../specs/2026-12-26-glass-turns-design.md`](../specs/2026-12-26-glass-turns-design.md) ("the design").
 

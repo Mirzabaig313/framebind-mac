@@ -20,12 +20,16 @@ const STEPS: &str = "FRAMEBIND_REAL_KEYRING";
 const BY_HAND: Duration = Duration::from_secs(180);
 
 /// The bytes that a step names: `every` byte there is, a `reference` as KeePassXC reads one in a
-/// text, else the word itself.
+/// text, `0:<word>` and `255:<word>` for a word behind that byte, else the word itself.
 fn bytes(word: &str) -> Vec<u8> {
     match word {
         "every" => (0..=255).collect(),
         "reference" => b"{REF:P@I:46C9B1FFBD4ABC4BBB260C6190BAD20C}".to_vec(),
-        word => word.into(),
+        word => match word.split_once(':') {
+            Some(("0", rest)) => [&[0], rest.as_bytes()].concat(),
+            Some(("255", rest)) => [&[255], rest.as_bytes()].concat(),
+            _ => word.into(),
+        },
     }
 }
 
@@ -36,7 +40,6 @@ fn word<T>(answer: Result<T, ErrorCode>, say: impl FnOnce(T) -> String) -> Strin
     }
 }
 
-/// `ok`, or the name of the code.
 fn unlock_by_hand(link: &Arc<Link>) -> String {
     let codes = [
         ErrorCode::Refused,
@@ -67,7 +70,7 @@ fn unlock_by_hand(link: &Arc<Link>) -> String {
 }
 
 /// Runs `steps`, each `<call> <name> <bytes> <answer>` with what the call takes, and checks every
-/// answer. Several answers that are right are split by `|`, and `any` takes every one.
+/// answer. Several right answers are split by `|`, and `any` takes every one.
 fn run(steps: &str, link: &Arc<Link>) {
     let keeper = ServiceKeeper::over(app(APP), link, Bounds::OF_THE_SYSTEM);
     let ok = |()| "ok".to_owned();

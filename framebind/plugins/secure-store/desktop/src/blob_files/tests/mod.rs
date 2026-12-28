@@ -1,5 +1,3 @@
-//! The files: their names, what a failed or a killed put leaves, and when "nothing there" is said.
-
 use std::ffi::OsStr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -18,7 +16,6 @@ const OLD: &[u8] = b"\x01\x01the old file";
 const NEW: &[u8] = b"\x01\x01the new file";
 const OF_A_NEWER_APP: &[u8] = b"\x02a newer file";
 
-/// The files of `app` in `base`.
 fn files_of(app: &str, base: &Path) -> BlobFiles {
     let base = base.to_owned();
     let app = AppId::new(app).expect("the id is good");
@@ -29,7 +26,6 @@ fn files(base: &Path) -> BlobFiles {
     files_of(APP, base)
 }
 
-/// The folder of the secrets of [`APP`] in `base`, made.
 fn made(base: &Path) -> PathBuf {
     let folder = base.join(APP).join("secure-store");
     fs::create_dir_all(&folder).expect("the folder is made");
@@ -91,7 +87,6 @@ fn a_reserved_windows_name_works() {
             assert_eq!(files.replace(name, name.as_bytes()), Ok(()), "{name}");
         }
         for name in ["nul", "con", "com1", "a.", "a", "a..", "-", "nul.txt"] {
-            // Its own bytes: no two of these names are one file.
             assert_eq!(files.count(), Ok(8));
             let folder = files.folder().expect("a folder");
             let path = folder.path.join(names::secret_file(name));
@@ -173,7 +168,6 @@ fn only_our_names_are_ours() {
     assert!(!secret(&own));
 }
 
-/// The steps of a put on which it can fail.
 const FAILING: [Step; 6] = [
     Step::MakeFolder,
     Step::Created,
@@ -316,7 +310,6 @@ fn the_steps_of_a_put_share_its_waits() {
     assert_eq!(files.replace("token", NEW), Err(ErrorCode::Io));
     let all = [Duration::from_millis(50); 40];
     assert_eq!(*waited.lock().expect("no panic"), all, "2 s in all");
-    // The next call has its own.
     waited.lock().expect("no panic").clear();
     assert_eq!(files.replace("token", NEW), Err(ErrorCode::Io));
     assert_eq!(waited.lock().expect("no panic").len(), 40);
@@ -581,6 +574,68 @@ fn the_first_call_sweeps_and_no_later_one() {
     fs::write(left(2), OLD).expect("written");
     assert_eq!(files.kind("token"), Ok(Some(Kind::Basic)));
     assert!(left(2).exists(), "one sweep in a run");
+}
+
+#[test]
+fn a_delete_removes_what_a_killed_put_left() {
+    let base = TemporaryFolder::new();
+    let folder = made(&base);
+    let files = files(&base);
+    // The sweep of this run is over before the other process dies.
+    assert_eq!(files.kind("token"), Ok(None));
+    let other = process::id().wrapping_add(1);
+    let left = names::temporary_file("token", other, 1);
+    let kept = [
+        "s-token.blob.tmp".to_owned(),
+        names::temporary_file("token", process::id(), u64::MAX),
+        // Those of three other secrets, one with a name that ends like a temporary file's.
+        names::temporary_file("token.a", other, 1),
+        names::temporary_file("a.token", other, 1),
+        names::temporary_file("token.1-2", other, 1),
+        "s-other.blob".to_owned(),
+    ];
+    for name in kept.iter().chain([&left]) {
+        fs::write(folder.join(name), OLD).expect("written");
+    }
+    let mut kept = kept.to_vec();
+    kept.sort();
+    let there = || {
+        let mut names = names_in(&folder);
+        names.sort();
+        names
+    };
+    assert_eq!(files.delete("token"), Ok(false), "no put of it ended");
+    assert_eq!(there(), kept);
+    fs::write(folder.join(&left), OLD).expect("written");
+    fs::write(folder.join("s-token.blob"), OLD).expect("written");
+    assert_eq!(files.delete("token"), Ok(true));
+    assert_eq!(there(), kept);
+}
+
+#[test]
+fn a_delete_says_what_it_could_not_remove() {
+    // A file that is held is another process's put, which goes on; another error is said.
+    for (code, answer) in [(32, Ok(true)), (112, Err(ErrorCode::Io))] {
+        let base = TemporaryFolder::new();
+        let folder = made(&base);
+        let mut files = files(&base);
+        assert_eq!(files.replace("token", OLD), Ok(()));
+        let other = process::id().wrapping_add(1);
+        let left = names::temporary_file("token", other, 1);
+        fs::write(folder.join(&left), NEW).expect("written");
+        let tries = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&tries);
+        files.on_step(move |step| {
+            if step == Step::RemoveLeft {
+                counted.fetch_add(1, Ordering::SeqCst);
+                return Err(held_by(code));
+            }
+            Ok(())
+        });
+        assert_eq!(files.delete("token"), answer, "code {code}");
+        assert_eq!(tries.load(Ordering::SeqCst), 1, "it is not waited for");
+        assert_eq!(names_in(&folder), [left], "the secret itself is gone");
+    }
 }
 
 #[test]

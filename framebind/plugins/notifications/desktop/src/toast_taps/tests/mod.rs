@@ -1,9 +1,7 @@
-//! When the class is served, and what a call of it tells the app, over a Windows of the tests' own.
-
 use std::sync::Arc;
 
 use framebind_core::plugin::Writer;
-use framebind_plugin_notifications::platform::{NoticeEngine, SHOW, TAPPED};
+use framebind_plugin_notifications::platform::{ABILITIES, NoticeEngine, SHOW, TAPPED};
 use framebind_test::plugin::half::{EventLog, HalfDriver, SentEvent};
 
 use super::*;
@@ -12,7 +10,6 @@ use crate::toast_surface::ToastSurface;
 use crate::toast_surface::tests::closed_sink;
 use crate::toast_surface::tests::fake::{APP_ID, Call, FakeWindows, State};
 
-/// A half over `windows`, with the driver that calls it as a host does.
 struct App {
     windows: FakeWindows,
     driver: HalfDriver,
@@ -36,11 +33,24 @@ impl App {
         app
     }
 
-    /// Where Windows' calls go, once the class is served.
     fn door(&self) -> Arc<dyn TapDoor> {
         let windows = &self.windows;
         windows.wait_until("a class", |state| !state.served.is_empty());
         windows.with(|state| Arc::clone(&state.served[0].2))
+    }
+
+    /// Waits until the half has filed the class that it serves. Windows has the class a moment
+    /// sooner, and until then the class thread takes it back at a close, not the close itself.
+    fn wait_until_filed(&self) {
+        const TELLS_PLACE_OF_TAP: usize = 3;
+        let start = Instant::now();
+        let is_filed = || {
+            let abilities = self.driver.call(ABILITIES, Vec::new()).answer();
+            abilities.expect("the abilities")[TELLS_PLACE_OF_TAP] == 1
+        };
+        while !is_filed() {
+            assert!(start.elapsed() < Duration::from_secs(10), "no class");
+        }
     }
 
     fn listen(&self) -> EventLog {
@@ -54,7 +64,7 @@ impl App {
         self.driver.wait_for_hooks();
     }
 
-    /// Waits until the window was raised `count` times: each turn ends with it.
+    /// Each turn ends with a raise of the window.
     fn wait_for_turns(&self, count: u32) {
         self.windows
             .wait_until("the turns", |state| state.raised >= count);
@@ -73,13 +83,11 @@ fn app_id() -> AppId {
     AppId::checked(APP_ID).expect("an app id")
 }
 
-/// Calls the class as Windows does for a click.
 fn click(door: &Arc<dyn TapDoor>, launch: &str) -> bool {
     let launch: Vec<u16> = launch.encode_utf16().collect();
     Arc::clone(door).knock(&launch)
 }
 
-/// A show of the id 0, as the app's half writes it.
 fn show_message(title: &str) -> Vec<u8> {
     let mut w = Writer::new();
     w.u8(1).u32(0).str("default").none().u8(1);
@@ -87,7 +95,6 @@ fn show_message(title: &str) -> Vec<u8> {
     w.finish()
 }
 
-/// The event of a tap.
 fn told(id: u32, place: u32) -> SentEvent {
     let mut payload = vec![1];
     payload.extend(id.to_le_bytes());
@@ -147,7 +154,6 @@ fn an_app_that_listens_looks_for_the_keys_again() {
     }
 }
 
-/// The host can set the id after the app made its halves.
 #[test]
 fn a_late_app_id_is_waited_for() {
     let windows = FakeWindows::new();
@@ -180,7 +186,6 @@ fn a_bad_app_id_serves_nothing() {
     );
 }
 
-/// Waits until the class thread is over.
 fn wait_for_class_thread(taps: &Taps<FakeWindows>) {
     let start = Instant::now();
     while taps.shared.lock().has_class_thread {
@@ -214,7 +219,6 @@ fn nothing_is_served_after_the_close() {
     assert_eq!(windows.with(|state| state.serves), 0);
 }
 
-/// Windows answers only after the half closed.
 #[test]
 fn a_class_that_comes_after_the_close_is_taken_back() {
     let windows = FakeWindows::new();
@@ -231,7 +235,6 @@ fn a_class_that_comes_after_the_close_is_taken_back() {
     assert_eq!(served, (1, 0));
 }
 
-/// A call waits a second for it, and then goes on without.
 #[test]
 fn a_class_that_hangs_is_not_asked_for_twice() {
     let windows = FakeWindows::new();
@@ -272,7 +275,6 @@ fn a_bad_launch_text_raises_the_window_alone() {
     assert_eq!(log.take(), []);
 }
 
-/// Of a flood the first is told, and then the newest.
 #[test]
 fn a_flood_tells_the_first_and_the_newest() {
     let app = App::start_served();
@@ -294,6 +296,7 @@ fn a_flood_tells_the_first_and_the_newest() {
 #[test]
 fn activate_after_the_close_tells_nothing() {
     let app = App::start_served();
+    app.wait_until_filed();
     let log = app.listen();
     let door = app.door();
     app.close();
@@ -304,7 +307,6 @@ fn activate_after_the_close_tells_nothing() {
     assert_eq!(log.take(), []);
 }
 
-/// The one that waits for its quarter of a second is over with the app.
 #[test]
 fn a_tap_that_waits_ends_with_the_close() {
     let app = App::start_served();
@@ -343,7 +345,7 @@ fn a_panic_in_a_turn_stops_no_later_tap() {
     assert_eq!(log.wait_next(), told(4, 8));
 }
 
-/// A class id that somebody took out of the registry.
+/// Somebody took the class id out of the registry.
 #[test]
 fn a_new_class_takes_the_place_of_the_old() {
     let windows = FakeWindows::new();
@@ -370,7 +372,6 @@ fn a_new_class_takes_the_place_of_the_old() {
     assert_eq!(classes(), Vec::<ClassId>::new());
 }
 
-/// The class thread and a first post at once.
 #[test]
 fn a_class_is_served_by_one_thread_at_a_time() {
     let windows = FakeWindows::new();
