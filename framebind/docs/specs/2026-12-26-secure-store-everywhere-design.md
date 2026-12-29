@@ -1154,7 +1154,7 @@ This stands above section 2.4 where the two differ:
 
 ### 11.7 What building the Linux half changed (2026-12-27)
 
-Task SS-7. In sections 4 and 5; the wire did not change. Read in the sources of KeePassXC 2.7.10, KWallet 6.13.0 and GNOME Keyring 48.0, and tried over a fake service. No real keyring had run then; GNOME Keyring and KWallet have since (the plan's note on SS-7).
+Task SS-7. In sections 4 and 5; the wire did not change. Read in the sources of KeePassXC 2.7.10, KWallet 6.13.0 and GNOME Keyring 48.0, and tried over a fake service. No real keyring had run then; all three have since (the plan's note on SS-7).
 
 - **A delete can need a prompt too** (section 4.2). Without it `delete`, `clear` and the clean-up of a put would never have worked with KeePassXC.
 - **A put writes over what is there with `SetSecret`,** and calls `CreateItem` for a new name only. `CreateItem` works in one collection, so it would have made a second item beside one in another collection, and could not have replaced one while the default collection is locked. The older items go by what the put found before its write, so a clock that was set back leaves no old value as the newest. After a clean-up it looks again, and stores once more if a program beside it deleted its item.
@@ -1181,6 +1181,14 @@ The review read the same sources and found the fakes kinder than the programs. T
 - **A service that does not come up is `Unavailable`,** not `TimedOut`.
 - **What `None` means** is in the crate's docs: the keyring that answers now shows nothing. A database that is not open in a tab, a group that is not shown, another keyring program than the one that stored, and KWallet's lost attributes file cannot be told from "never stored".
 - **KeePassXC as installed asks before a program reads an item,** so a `get` after each start of the app is `Locked` until `unlock`. KWallet is `Locked` until the app's first `unlock`, also when the sign-in opened the wallet.
+
+**What the run with KeePassXC showed (2026-12-28).** KeePassXC 2.7.10 refuses a secret in which its reference is found, anywhere and in any case of letters: `{REF:<T, U, P, A, N or I>@<T, U, P, A, N, I or O>:<one character or more that is no }>}` (`EntryAttributes.cpp:323-330`).
+
+- **For every content type:** `Item::setSecret` looks at the bytes before it looks at the type (`Item.cpp:306-309`). The check is in 2.7.0, 2.7.10, 2.7.12 and the branch `develop`, and not in 2.6.0 or 2.6.6; the releases between were read in part. It reads the bytes as text up to the first byte 0, so a reference behind one is taken.
+- **Nothing is changed when it is read.** A secret of ours is an attachment, which KeePassXC gives back as it is. `{TITLE}`, `{USERNAME}`, `{T-CONV:...}` and other placeholders came back unchanged. As `text/plain` they do not: `secret-tool` stored `{TITLE}` and read the item's label. This is one more reason for `application/octet-stream`.
+- **The old secret stays,** also after a restart of KeePassXC. A new name is left as an item without a secret, which reads as none, counts as a name, and goes with a `delete`.
+- **The answer is `Refused`** for a new and for an old name. For an old one it was `Unavailable`, which promises less than is so: `SetSecret` says `InvalidArgs` before it changes anything.
+- **The form in the keyring stays.** The half could store such a value in another form (its bytes encoded, marked by the content type). An older version of the app would then read the encoded bytes as the secret, and every version after it has to know two forms, for a text that no key and no token of a server holds. An app that has to keep such a text encodes it itself.
 
 ### 11.9 What building the Android half changed (2026-12-27)
 

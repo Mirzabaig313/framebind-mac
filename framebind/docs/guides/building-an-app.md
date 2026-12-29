@@ -269,7 +269,7 @@ framebind run mac
 | `apple/App/macOS/` | `AppDelegate.swift` and `Info.plist` | `mac` |
 | `framebind-apple.properties` | The Apple settings, below | `ios` or `mac` |
 
-`rust-toolchain.toml` lists the Rust targets of the app's platforms: `aarch64-apple-ios` and `aarch64-apple-ios-sim` for `ios`, `aarch64-apple-darwin` for `mac`. An app with no `android` has no `framebind-app.properties` and no `android/` folder, and its Cargo workspace is its own folder. The shell's files and the files under `apple/App/<platform>` compile as one Swift module named `App`. `framebind add <package>` puts a package whose name ends in `-apple`, a plugin's Apple half, in `crates/<crate>-apple`, and one whose name ends in `-desktop` in the crate that `desktop.crate` of `framebind-desktop.properties` names. For Framebind's published plugins (connectivity, file picker, HTTPS, [notifications](../../plugins/notifications/rust/README.md) and [secure store](../../plugins/secure-store/rust/README.md)) it prints the `.platform_half(..)` line that the crate's `app!` line needs, with what you change in it, and after such a plugin's Rust half the `framebind add` command for each of these two crates the app has. The notifications plugin has no Apple half, and `add` says so. Any other package goes to the views crate. The crates are looked for in `crates/` of the app's Cargo workspace. A package with such a name that is no half is added with `cargo add` in the folder of the crate that needs it.
+`rust-toolchain.toml` lists the Rust targets of the app's platforms: `aarch64-apple-ios` and `aarch64-apple-ios-sim` for `ios`, `aarch64-apple-darwin` for `mac`. An app with no `android` has no `framebind-app.properties` and no `android/` folder, and its Cargo workspace is its own folder. The shell's files and the files under `apple/App/<platform>` compile as one Swift module named `App`. `framebind add <package>` puts a package whose name ends in `-apple`, a plugin's Apple half, in `crates/<crate>-apple`, and one whose name ends in `-desktop` in the crate that `desktop.crate` of `framebind-desktop.properties` names. For Framebind's published plugins (connectivity, file picker, HTTPS, [notifications](../../plugins/notifications/rust/README.md) and [secure store](../../plugins/secure-store/rust/README.md)) it prints the `.platform_half(..)` line that the crate's `app!` line needs, with what you change in it, and after such a plugin's Rust half the `framebind add` command for each of these two crates the app has. Any other package goes to the views crate. The crates are looked for in `crates/` of the app's Cargo workspace. A package with such a name that is no half is added with `cargo add` in the folder of the crate that needs it.
 
 **`framebind-apple.properties`.** The file holds the Apple settings. Only the framebind tool reads it: the Gradle build never opens it, and the Apple build never opens `framebind-app.properties`.
 
@@ -308,7 +308,7 @@ Without a usable Xcode, the version, tools, SDKs and runtimes rows warn "not che
 | `framebind build ios-sim [debug\|release]` | `target/apple/ios-sim/<executable>.zip`, the `.app` for the iOS Simulator, one `arm64` slice (`aarch64-apple-ios-sim`), iOS 16.0; no Intel slice is built, so the simulator needs an Apple silicon Mac | ad hoc only |
 | `framebind build mac [debug\|release]` | `target/apple/mac/<executable>.app` for `aarch64-apple-darwin`, macOS 14.0; Apple silicon only | ad hoc, or with `--sign <identity>` (with the hardened runtime) |
 
-`<executable>` is `CFBundleExecutable` of the platform's `Info.plist`, the crate's name with each `-` as `_`. A build prints an `ok <step>` line for each step and ends with `IPA:`, `ZIP:` or `APP:` and the absolute path of the file. It empties and writes `target/apple/<ios|ios-sim|mac>/` and nothing outside it but cargo's own target folder; a failed tool's output is in a log there. The build finds the Rust library through cargo's own report, so a `CARGO_TARGET_DIR` works. It links the frameworks the shell and the host need, and those a crate of the build names in its `Cargo.toml` under `[package.metadata.framebind.apple]` as `frameworks = ["Network"]`, since a Rust crate's own link line does not reach the app's link; a name that is not 1 to 64 ASCII letters and digits stops the build, and so do more than 64 frameworks. Every crate cargo builds for the app counts, a procedural macro and a build script's dependency too. The one list serves the iPhone and the Mac, so a crate cannot name a framework that only one of them has. It checks that the archive defines every function the shell's header declares, that on the two iPhone routes the Rust archive's `nm -u` names none of three accessibility symbols that exist only from iOS 17 (a static reference would stop the app at launch on iOS 16), the `otool -l` platform (2 for the iPhone, 7 for the simulator, 1 for the Mac) and minimum version, and the signature with `codesign --verify --deep --strict`. In a release it also looks for your home folder, Cargo's, rustup's and the app's in every file of the bundle, and fails when it finds one ([the paths of your machine](../security.md#no-path-of-the-machine-that-built-the-app)). The two iPhone routes add the privacy manifest and its check ([the privacy manifest](apple-signing-and-distribution.md#the-privacy-manifest)). An iPhone build fails when the app's own code reads a file's metadata, `std::fs::read` included; the manifest section says why and what to do. The `.ipa` declares the iPad family (`UIDeviceFamily` `[1, 2]`), and no run on an iPad exists. A build with a missing Rust target is exit 2 with `framebind doctor --fix` as the fix.
+`<executable>` is `CFBundleExecutable` of the platform's `Info.plist`, the crate's name with each `-` as `_`. A build prints an `ok <step>` line for each step and ends with `IPA:`, `ZIP:` or `APP:` and the absolute path of the file. It empties and writes `target/apple/<ios|ios-sim|mac>/` and nothing outside it but cargo's own target folder; a failed tool's output is in a log there. The build finds the Rust library through cargo's own report, so a `CARGO_TARGET_DIR` works. It links the frameworks the shell and the host need, and those a crate of the build names in its `Cargo.toml` under `[package.metadata.framebind.apple]` as `frameworks = ["Network"]`, since a Rust crate's own link line does not reach the app's link; a name that is not 1 to 64 ASCII letters and digits stops the build, and so do more than 64 frameworks. Every crate cargo builds for the app counts, a procedural macro and a build script's dependency too. The one list serves the iPhone and the Mac, so a crate cannot name a framework that only one of them has. It checks that the archive defines every function the shell's header declares, that on the two iPhone routes the Rust archive's `nm -u` names none of three accessibility symbols that exist only from iOS 17 (a static reference would stop the app at launch on iOS 16), the `otool -l` platform (2 for the iPhone, 7 for the simulator, 1 for the Mac) and minimum version, and the signature with `codesign --verify --deep --strict`. In a release it also looks for your home folder, Cargo's, rustup's and the app's in every file of the bundle, and fails when it finds one ([the paths of your machine](../security.md#no-path-of-the-machine-that-built-the-app)). The two iPhone routes add the privacy manifest and its check ([the privacy manifest](apple-signing-and-distribution.md#the-privacy-manifest)). An iPhone app that reads its own files, with `std::fs::read` for one, declares a reason for it, or the build fails; the manifest section says how. The `.ipa` declares the iPad family (`UIDeviceFamily` `[1, 2]`), and no run on an iPad exists. A build with a missing Rust target is exit 2 with `framebind doctor --fix` as the fix.
 
 **`run`.** Every `run` builds first, then starts the app and follows its log. A run never reuses an earlier bundle: the build empties its folder, cargo does nothing when nothing changed, and a test of whether a bundle is current would be a guess that could start an old app. The cost is a few seconds of your machine on each run.
 
@@ -328,7 +328,7 @@ What ran: `build ios`, `build ios-sim`, `build mac` and `run mac` were run for a
 
 **Without the file, on GNOME, the app's notifications and [Live Updates](../../plugins/live-update/desktop/README.md#on-linux) do not appear, and the app is not told:** the portal answers each one as posted. The app also has no entry in the menu, and its window no icon.
 
-`framebind build linux` writes both files into the folder `share/` beside the program ([section 1.9](#19-an-app-for-linux-and-windows)). It installs neither. This section says what they hold, and how to put them in place.
+`framebind build linux` writes both files into the folder `share/` beside the program ([section 1.9](#19-an-app-for-linux-and-windows)), and a third one for an app with the notifications plugin. It installs none. This section says what they hold, and how to put them in place.
 
 **1. Name the app** in `framebind-desktop.properties`: `desktop.title` and `desktop.id`. The app id has at least two parts split by dots, each a letter followed by letters, digits or `_`, 247 bytes at most. Take a domain you own, turned round, and the app's name. The Linux host gives the id to the window, and to the portal before the app's notifications go there. Do not change it after a release: GNOME keeps the user's notification settings by it, and the app's own folders have its name.
 
@@ -341,6 +341,8 @@ framebind_desktop::app!(|| {
         .with_window_identity(WindowIdentity::new("Notes", "com.example.notes"))
 });
 ```
+
+**The size of the window** is set in the same place, in dp: `.with_window_size(1200, 800)` for a new window (1024 × 720 without it) and `.with_min_window_size(480, 360)` for how small the user can make it. A Mac and Windows make a new window no larger than the screen. On Linux the desktop decides in the end, and a tiling one gives any size, so the app still has to fit in less. Without the two a Mac's window starts at 960 × 720 and gets no smaller than 360 × 480.
 
 A name in the code wins over the one in the file, for the window and the portal. The `.desktop` file still takes its values from `framebind-desktop.properties`, so keep the two the same or name the app in one place.
 
@@ -381,7 +383,7 @@ mkdir -p ~/.local/share
 cp -R target/desktop/linux/debug/share/. ~/.local/share/
 ```
 
-A package installs the files with the program, so its build names the program's later place: `framebind build linux release --exec /usr/bin/notes`.
+A package installs the files with the program, so its build names the program's later place: `framebind build linux release --exec /usr/bin/notes`. A package with the program in a folder named `bin` puts the app's `assets` folder at `../share/<app id>/assets` from there, here `/usr/share/com.example.notes/assets`.
 
 **An app that listens for taps on its notifications** (`on_tap` of `framebind-plugin-notifications`) installs a third file, by which the session bus starts it for a tap when it does not run. Its name is the app id and `.service`, here `com.example.notes.service`, and its place `<share>/dbus-1/services/`:
 
@@ -391,7 +393,7 @@ Name=com.example.notes
 Exec=/usr/bin/notes
 ```
 
-`Name` is the app id, letter for letter. `Exec` is the program's absolute path, the one in the `.desktop` file, with no argument. The tool does not write this file. Without it the app is not told of a tap, and `abilities` says so. **Such an app calls `on_tap` at its start, before any unlock:** `dbus-daemon` ends a program that it started and that has not taken its name on the bus within two minutes, which the plugin does by itself where it can see who started the app. With `xdg-desktop-portal` before 1.19.4 no tap is told. What else holds on Linux is in [the plugin's README](../../plugins/notifications/desktop/README.md#a-tap).
+`Name` is the app id, letter for letter. `Exec` is the program's absolute path, the one in the `.desktop` file, with no argument. `framebind build linux` writes this file into `share/` when the desktop crate depends on `framebind-plugin-notifications-desktop`. A release needs `--exec` for it: with a file that names no program, taps would be lost, so the build writes none and says so. The same holds for a path with a quote, a backslash, a backtick or `$`. Without the file the app is not told of a tap, and `abilities` says so. **Such an app calls `on_tap` at its start, before any unlock:** `dbus-daemon` ends a program that it started and that has not taken its name on the bus within two minutes, which the plugin does by itself where it can see who started the app. With `xdg-desktop-portal` before 1.19.4 no tap is told. The plugin itself is in [Notifications](#notifications), and what else holds on Linux in [its README](../../plugins/notifications/desktop/README.md#a-tap).
 
 **4. See that it works,** on a GNOME desktop:
 
@@ -455,9 +457,10 @@ The tool refuses a key it does not know, a key given twice and a backslash. Each
 
 | Command | Makes |
 | --- | --- |
-| `framebind build linux [debug\|release] [--exec <path>] [--allow-screenshots]` | The folder `target/desktop/linux/<debug\|release>/`: the program, and in `share/` its `.desktop` file and icon. A release also gives `target/desktop/linux/notes-<version>-linux-<processor>.tar.gz` with that folder |
-| `framebind build windows [debug\|release] [--allow-screenshots]` | The folder `target/desktop/windows/<debug\|release>/` with the program alone. A release also gives `target/desktop/windows/notes-<version>-windows-<processor>.zip` with that folder |
+| `framebind build linux [debug\|release] [--exec <path>] [--allow-screenshots]` | The folder `target/desktop/linux/<debug\|release>/`: the program, the app's `assets` folder, and in `share/` its `.desktop` file and icon. A release also gives `target/desktop/linux/notes-<version>-linux-<processor>.tar.gz` with that folder |
+| `framebind build windows [debug\|release] [--allow-screenshots]` | The folder `target/desktop/windows/<debug\|release>/` with the program and the app's `assets` folder. A release also gives `target/desktop/windows/notes-<version>-windows-<processor>.zip` with that folder |
 
+- **The app can be part of a larger Cargo workspace.** The build then takes the `Cargo.lock` and the `target` folder of that one.
 - **Without a word** `build` makes a debug build. `<version>` is the version of the desktop crate, and `<processor>` is `x86_64` or `aarch64`: a build is for the processor of the machine it runs on.
 - **`--exec <path>`** (Linux) is the absolute path a package installs the program at. It goes into the `.desktop` file ([section 1.8](#18-an-app-on-linux-the-desktop-file)).
 - **`--allow-screenshots`** on Windows makes a debug build whose window shows in screen captures, for tests; a release refuses it. On Linux nothing blocks captures, so it changes nothing.
@@ -718,6 +721,8 @@ State of the whole app that code finds with no handle goes in `app_local` ([`ext
 | `.align(Align::Center)` | Cross-axis alignment (`Start`, `Center`, `End`, `Stretch`, the default). |
 | `.justify(Justify::SpaceBetween)` | Main-axis distribution (`Start`, `Center`, `End`, `SpaceBetween`, `SpaceAround`, `SpaceEvenly`). |
 | `.grow(1.0)` | Takes that share of the parent's free space. Give a screen's root `.grow(1.0)` to fill the height. |
+| `.centered(640.0)` | A page of text in a wide window: fills the column around it up to that width in dp, and stands in the middle of a wider one. |
+| `.width(dp)`, `.min_width(dp)`, `.max_width(dp)` | A fixed width, and its bounds. |
 | `.wrap()` | A row wraps its children onto more lines, as words do. Does nothing on a column. |
 | `.background(ColorRole)`, `.radius(dp)`, `.shadow()` | A filled, rounded, shadowed box. |
 
@@ -823,13 +828,15 @@ Each box that has `safe_area` adds the whole area, so a box inside another count
 
 `text(content)` shows what `content` returns, in `Body` type and `OnSurface` colour. Change them with `.style(TypeRole)` and `.color(ColorRole)`; `.max_lines(n)` cuts with an ellipsis.
 
-| `TypeRole` | Size (dp) | For | Read by screen readers as |
+| `TypeRole` | Size (dp; desktops' compact density in brackets) | For | Read by screen readers as |
 | --- | --- | --- | --- |
-| `Title` | 22 | Screen titles | heading |
-| `Headline` | 18 | Section and card titles | heading |
-| `Body` | 16 | Running text (the default) | label |
-| `Label` | 14 | Buttons, tabs, controls | label |
-| `Caption` | 12 | Hints, metadata | label |
+| `Display` | 28 (22) | The largest text | heading |
+| `Title` | 20 (15) | Screen titles | heading |
+| `Headline` | 16 (13) | Section and card titles | heading |
+| `Body` | 16 (13) | Running text (the default) | label |
+| `Label` | 15 (13) | Buttons, tabs, controls | label |
+| `Caption` | 13 (12) | Hints, metadata | label |
+| `Number` | 32 (22) | A number that stands out | label |
 
 | `ColorRole` | For |
 | --- | --- |
@@ -862,7 +869,7 @@ row((button("Keep"), theme_override(danger_buttons, button("Discard"))))
 
 Dark mode, the density and a look switch reach the themed part with no rebuild, an override inside another applies after it, and a touch target set under the density's floor is raised to it. What is built inside later (a `show_when`, a list's rows, a dialog) takes the override's theme; a screen pushed on a navigator and a snackbar take the theme where the navigator or the snackbar host was built. Your own widgets follow an override when they take `theme_source(cx)` while building and call its `get()` inside their bindings, not `default_theme(dark)`. The framework checks no colour pair `adjust` sets: give a fill the label colour that goes on it (`OnPrimary` with `PrimaryFill`, as above) and check their contrast yourself, and honour `input.increase_contrast` and `input.reduce_transparency` in `adjust`, which runs after the look's function. The gallery's Drawing page shows one button in ink beside a plain one (its Theme override card).
 
-**Font scale and bold text.** Text follows the user's text size (`Env::font_scale`, 0.5 to 3) and the bold-text setting by itself. Do not give rows that hold text a fixed height in dp; let the text drive the height. Read `font_scale` only to adapt something else to large text.
+**Font scale and bold text.** Text follows the user's text size (`Env::font_scale`, 0.5 to 3) and the bold-text setting by itself. An iPhone follows both of its settings; a Mac app keeps a font scale of 1 and has no bold-text setting to follow. Do not give rows that hold text a fixed height in dp; let the text drive the height. Read `font_scale` only to adapt something else to large text.
 
 ## 6. Widget reference
 
@@ -872,7 +879,7 @@ All from `framebind_widgets`. Labels and texts take a `TextValue`: a fixed text 
 | --- | --- | --- | --- |
 | `button` | A pill button with a label | `button(label)`, `.variant(ButtonVariant::Filled \| Tonal \| Plain)`, `.on_tap(f)`, `.selected(f)` (tells screen readers it is the chosen one of a set), `.enabled(Signal<bool> or Memo<bool>)` (dimmed and stopped on every path while false). Without `enabled`, disabled for screen readers while it has no `on_tap`. | `button(\|\| "Save".to_owned()).on_tap(move \|\| save())` |
 | `text` | A line or paragraph | `text(content)`, `.style(TypeRole)`, `.color(ColorRole)`, `.max_lines(n)` | `text(move \|\| name.get()).style(TypeRole::Headline)` |
-| `column`, `row`, `card` | Layout boxes (section 4) | `Flex` options: `gap`, `padding`, `padding_xy`, `align`, `justify`, `grow`, `wrap`, `background`, `radius`, `shadow` | `card((title, body)).gap(SPACE.s)` |
+| `column`, `row`, `card` | Layout boxes (section 4) | `Flex` options: `gap`, `padding`, `padding_xy`, `align`, `justify`, `grow`, `width`, `min_width`, `max_width`, `centered`, `wrap`, `background`, `radius`, `shadow` | `card((title, body)).gap(SPACE.s)` |
 | `spacer`, `divider` | Free space; a 1 dp line | no options; both hidden from screen readers | `row((title, spacer(), close))` |
 | `checkbox` | A box with its label, checked, empty or mixed | `checkbox(label)`, `.toggled(f)`, `.mixed(f)` (a minus, for a box over a set of which only some items are checked), `.on_change(\|on\| ..)` (`true` from a mixed box), `.enabled(..)`, `.box_only()` (the label is for screen readers only). Without `on_change` it is disabled. | `checkbox("Remember me").toggled(move \|\| keep.get()).on_change(move \|on\| keep.set(on))` |
 | `radio_group`, `radio` | A column of radios, at most one chosen | `radio_group([radio(label), ..])` (`radio(label).enabled(..)` disables one), `.selected(\|\| Option<usize>)` (none, or an index past the last, chooses none), `.on_change(\|index\| ..)` (not called for the chosen radio), `.label(..)` (the group's name for screen readers), `.enabled(..)`. At most `MAX_RADIOS` radios; without `on_change` the group is disabled. One Tab stop: Tab enters at the chosen radio, the arrows move, Enter and Space choose. | `radio_group([radio("Daily"), radio("Weekly")]).selected(move \|\| pick.get()).on_change(move \|i\| pick.set(Some(i))).label("Repeat")` |
@@ -888,7 +895,7 @@ All from `framebind_widgets`. Labels and texts take a `TextValue`: a fixed text 
 | `icon` | A 24 dp icon | `icon(icons::STAR)`, `.size(dp)`, `.color(ColorRole)`, `.label(f)` (without a label it is decoration, hidden from screen readers) | `icon(icons::INFO).color(ColorRole::Primary)` |
 | `image` | A picture: an asset, a file, bytes or pixels in memory, or a loader (see [Images](#images)) | `image(Image)`, `.aspect_ratio(ratio)`, `.content_fit(ImageFit::Cover \| Contain \| Fill)` (`Cover` by default), `.radius(dp)`, `.circle()`, `.label(f)` (without a label it is decoration, hidden from screen readers), `.placeholder_color(ColorRole)` (`Fill` by default, shown while it loads or fails), `.on_state(\|state\| ..)` | `image(Image::from_asset("images/beach.jpg")?).aspect_ratio(16.0 / 9.0)` |
 | `icon_button` | An icon in a round button of `Controls::min_target` (48 dp at `Touch` in the default look) | `icon_button(icon, label)`, `.variant(..)` (`Plain` by default), `.on_tap(f)`, `.enabled(Signal<bool>)` | `icon_button(icons::TRASH, \|\| "Delete".to_owned()).on_tap(remove)` |
-| `icons` | The bundled Lucide icons | constants such as `icons::CHECK`, `icons::SEARCH`, `icons::EYE_OFF`; `icons::ALL` lists all 40 | `icons::PLUS` |
+| `icons` | The bundled Lucide icons | constants such as `icons::CHECK`, `icons::SEARCH`, `icons::EYE_OFF`; `icons::ALL` lists all 53 | `icons::PLUS` |
 | `spinner` | Work under way, no measure | `spinner()`, `.size(dp)`, `.label(f)` ("Loading" by default) | `spinner().label(\|\| "Signing in".to_owned())` |
 | `progress_bar` | Work under way, with or without a measure | `progress_bar(\|\| Some(0.4))` (0..=1, or `None` for a sweep), `.label(f)` | `progress_bar(move \|\| upload.get()).label(\|\| "Upload".to_owned())` |
 | `dialog` | A modal question | `dialog(open: Signal<bool>, title, body)`, `.button(label, f)` (up to three; a tap closes it, then runs `f`), `.dismissible(false)`, `.animated(false)` (no motion), `.motion(DialogMotion::Island)` (the card grows out of a pill; the default is the platform's fade and slide), `.island_spring(SpringConfig)` (the island's spring; stiffness 60 and damping ratio 0.7 by default) | see below |
@@ -922,7 +929,7 @@ snackbar_host(
 )
 ```
 
-A button elsewhere opens it with `open.set(true)`. Back and a tap on the scrim close it unless `.dismissible(false)`.
+A button elsewhere opens it with `open.set(true)`. Back and a tap on the scrim close it unless `.dismissible(false)`. On Windows, Linux and the Mac, Escape is Back while no text field has the focus.
 
 The dialog fades and slides in as Android's Material dialog does. `.motion(DialogMotion::Island)` on one dialog makes its card grow out of a pill at the top of the screen instead; it is an Apple-style option, not Android's, longer than the default (about 1 s), and each dialog chooses it for itself; `.island_spring(SpringConfig::new(stiffness, damping_ratio))` sets its spring. [The reference](../reference/framebind-widgets.md#the-island-motion) lists what it costs and limits.
 
@@ -932,7 +939,7 @@ The dialog fades and slides in as Android's Material dialog does. `.motion(Dialo
 
 `image(picture)` shows an `Image` from `framebind_core`. Make one from where the picture is:
 
-- `Image::from_asset("images/beach.jpg")`: the app's bundled assets (the APK's `assets/` folder; on Linux and Windows the folder `assets` beside the program, or `../share/<app id>/assets` for a Linux program in a folder named `bin`, where you copy it yourself: `framebind build` does not);
+- `Image::from_asset("images/beach.jpg")`: the app's own pictures, here the file `assets/images/beach.jpg` in the app's root folder ([below](#the-apps-own-pictures));
 - `Image::from_static(include_bytes!(..))`: bytes in the app's library;
 - `Image::from_file(path)`: a file the app can read;
 - `Image::from_bytes(bytes)`: encoded bytes the app holds, such as a downloaded or picked photo;
@@ -940,6 +947,19 @@ The dialog fades and slides in as Android's Material dialog does. `.motion(Dialo
 - `Image::from_loader(key, loader)`: the app's own fetch, run off the UI thread.
 
 Each returns a `Result`: a path that climbs out of the assets folder, or bytes past the cap, are refused when the image is made. The picture is decoded off the UI thread at about the size it is drawn, and the frame after it arrives draws it. Until then, and when it fails, the box shows the placeholder colour. Clones of one `Image` share one decoded picture, so make the image once (in the view's build or in your state) and clone it where it is shown.
+
+#### The app's own pictures
+
+Put them into a folder `assets` in the app's root folder, beside `Cargo.toml`. You make the folder; an app without one builds as before. Every `build` and `run` packs all of it, hidden files too, so keep nothing else there. Only `.DS_Store`, `Thumbs.db` and `desktop.ini`, which Finder and Explorer leave in folders, stay out on Apple systems, Linux and Windows:
+
+| System | Where it ends up |
+| --- | --- |
+| Android | the APK's `assets/`, with what is in `android/app/src/main/assets` |
+| iPhone, iOS Simulator | `assets/` in the bundle |
+| Mac | `Contents/Resources/assets/` in the bundle |
+| Linux, Windows | `assets` beside the program, and in the archive of a release |
+
+The Apple, Linux and Windows builds stop, and name the path, at a symbolic link, at anything else that is no file and no folder, at a name with a control character, `:` or `\`, at a path over 1,024 bytes, and at two paths that differ only in ASCII case or that the disk takes for one. Gradle packs the APK without these checks.
 
 A picture has no size of its own. Give it a ratio, and it takes its column's width and the height the ratio gives; without one it fills its parent, which then needs a size:
 
@@ -1018,6 +1038,7 @@ let (nav, screens) = navigator(|nav| home(nav));
 
   This handler replaces the navigator's predictive back animation on that screen. When the element goes (the screen is popped), the navigator's handler is active again.
 
+- On Windows, Linux and the Mac, an Escape that nothing takes is Back while no text field has the focus, so it pops a pushed screen.
 - One navigator per app: nested navigators are not supported.
 - `nav.can_pop()` is a `Signal<bool>` for a Back button that shows only when there is somewhere to go back to.
 
@@ -1159,14 +1180,14 @@ let sign_in = button(|| "Sign in".to_owned()).enabled(ready).on_tap(submit);
 
 A memo reads only whether each buffer is empty, so nothing of the password leaves it.
 
-**Secrets.** `secret_field` masks the text, offers a Show button, masks again when the focus leaves or the app goes to the background, and never copies a masked secret. In the accessibility tree a masked secret is bullets; a shown one is there with its text, for the services that may read the app ([which ones](../security.md#accessibility-services)). `.reveal_label("Show code")` names the Show button for screen readers when the secret is not a password (the default name is "Show password"); it takes a text or a closure, as every text option does. In another language, set the button's visible words too, with `.reveal_text("Mostrar", "Ocultar")`, and its name with `.reveal_label(..)`; the eye widens to fit the longer word. `.allow_copy(false)` refuses copy and cut on the field, even revealed (the menu, Ctrl+C and Ctrl+X, the keyboard's Copy), so the secret never reaches the clipboard; paste still works. On the Mac and on GNOME a revealed secret has no Copy, since the clipboard there cannot be cleared; [the security page](../security.md#the-clipboard-on-linux) has the reason and the switch. Your part:
+**Secrets.** `secret_field` masks the text, offers a Show button, masks again when the focus leaves or the app goes to the background, and never copies a masked secret. In the accessibility tree a masked secret is bullets; a shown one is there with its text, for the services that may read the app ([which ones](../security.md#accessibility-services)). `.reveal_label("Show code")` names the Show button for screen readers when the secret is not a password (the default name is "Show password"); it takes a text or a closure, as every text option does. In another language, set the button's visible words too, with `.reveal_text("Mostrar", "Ocultar")`, and its name with `.reveal_label(..)`; the eye widens to fit the longer word. `.allow_copy(false)` refuses copy and cut on the field, even revealed (the menu, Ctrl+C and Ctrl+X, the keyboard's Copy), so the secret never reaches the clipboard; paste still works. On the Mac, on GNOME and on Android 11 and 12 a revealed secret has no Copy, since a copy there cannot be cleared or kept out of previews; [the security page](../security.md#the-clipboard-on-linux) has the reason and the switch. Your part:
 
 - Never log a secret, never put it in a `Debug` print, an error message, a snackbar or a label.
 - Do not copy it into a `String` that outlives the moment you need it. Read it inside `password.with(|b| ..)` and write it straight into where it goes (for a plugin call, a `Writer::sensitive()`; see the plugin guide).
 - Do not give a secret field an `on_change` that stores the text. (The copy `on_change` receives is wiped after the call, but what you keep is yours to wipe.)
 - Clear the buffer once used: `password.update(|b| b.set_text(""))` wipes the old bytes of a secret buffer.
 - Say what else on the screen is a secret, so no glass bar or sheet shows it through: `text(move || code.get()).sensitive()` for one you show as text, `cx.mark_secret(e)` for a code drawn on a canvas, a picture, or a copy in plain text. A secret field needs neither. On an iPhone the same marks also decide what is covered in the background when the app turned the privacy cover off ([security](../security.md#screen-capture-on-apple-platforms)).
-- The same marks decide what an iPhone hides while its screen is recorded, mirrored or shared: marked things are a solid shape then, and what is not marked shows. Give a marked thing a size of its own, so that its width does not tell how long it is. `secret_field(..).reveal_blocked_text("Not shown while the screen is recorded or shared")` says why its Show button does nothing. `AppConfig::hide_in_capture(CaptureHiding::App)` hides the whole app in its place; `CaptureHiding` comes from your platform's crate, as `AppConfig` does.
+- The same marks decide what an iPhone hides while its screen is recorded, mirrored or shared: marked things are a solid shape then, and what is not marked shows. Give a marked thing a size of its own, so that its width does not tell how long it is. `secret_field(..).reveal_blocked_text("Not shown while the screen is recorded or shared")` says why its Show button does nothing. `AppConfig::hide_in_capture(CaptureHiding::App)` hides the whole app in its place; `CaptureHiding` comes from your platform's crate, as `AppConfig` does. For a setting of your user, see [What a capture hides](#what-a-capture-hides).
 - A marked thing shows again when the capture ends. If your app reveals it on demand, close it when `Env::secrets_hidden` turns true. A snackbar, an error text or a dialog that repeats the value is not marked and shows.
 - Mark the value, not the card around it: a menu or a sheet built inside a marked card is unseen in a capture and still takes touches.
 - Give each secret a copy button that needs no reveal. If iOS wrongly says that the screen is captured, a secret field can be neither revealed nor copied from its menu, and the button is the way out.
@@ -1308,7 +1329,9 @@ The phase lives in a `Cell`, not a signal: a frame in which a ticker runs repain
 | `locale` | The device's language and region as a checked tag (`Locale`: `tag()`, `language()`, `script()`, `region()`); `und` when the host gave none. |
 | `system_accent` | The platform's accent colour for both themes (`Option<SystemAccent>`), `None` where the platform has none. |
 | `power_saving` | True while battery saver is on or the device is a low-memory one: use less (lower animation rates). |
-| `reduce_motion` | True while the user's "remove animations" setting is on (Android: animator duration scale 0), or while the app set `reduce_motion_override` to `Some(true)`: show and hide at once. `reduce_motion_override` (`None` at start, follows the system) is the app's own switch and wins over the system. Read it untracked where an animation starts. |
+| `reduce_motion` | True while the user's "remove animations" setting is on (Android: animator duration scale 0; iPhone and Mac: Reduce Motion), or while the app set `reduce_motion_override` to `Some(true)`: show and hide at once. `reduce_motion_override` (`None` at start, follows the system) is the app's own switch and wins over the system. Read it untracked where an animation starts. |
+| `screen_captured`, `secrets_hidden` | An iPhone's screen is recorded, mirrored or shared; the secrets are not drawn now. |
+| `hide_in_capture` | What is hidden then. The app writes it ([What a capture hides](#what-a-capture-hides)). |
 | `focus` | The element with the keyboard focus, `None` for none. Writing it moves the focus. |
 | `press` | The element of the latest press anywhere, to learn that the user acted elsewhere. |
 | `scale` | Physical pixels per dp. |
@@ -1353,6 +1376,31 @@ effect(move || match env.system_accent.get() {
 });
 ```
 
+**Save when the window closes.** On Mac, Linux and Windows the program ends soon after its window closes, and cuts off what other threads still write. `on_window_close` is the last call before that:
+
+```rust
+use framebind_core::{EditBuffer, Signal, on_window_close, spawn};
+
+fn save_at_close(text: Signal<EditBuffer>, save: fn(String)) {
+    on_window_close(move |hold| {
+        let text = text.with(|text| text.text().to_owned());
+        spawn(
+            move || {
+                save(text);
+                drop(hold);
+            },
+            |()| {},
+        );
+    });
+}
+```
+
+- **The window waits while `hold` exists,** and closes 2 seconds after the call (`MAX_CLOSE_WAIT_MS`) whatever still runs. An app cannot refuse the close.
+- **Write the file in `spawn`, as here.** The handler itself runs on the UI thread, which has no such limit.
+- **On a phone it never runs:** Android and iOS end an app in the background without a word. So save when `env.foreground` turns false, which also comes before this call on a desktop, and use `on_window_close` only for the wait.
+- **A crash, a kill and a power cut give no call.** Save while the user works too.
+- **In a test** `TestApp::close_window()` does the same.
+
 The host refuses an accent that is not opaque, so the look's contrast holds. The Android host sends all three (the accent from Android 12). The Apple and desktop hosts send none of them: there `locale` stays `und`, `lifecycle` follows only the foreground, and `system_accent` stays `None`.
 
 ### Files and folders
@@ -1385,11 +1433,11 @@ fn root() -> impl View {
   - **Whoever starts the program chooses the folders:** on Linux through these variables, on Windows through the program's variable `USERPROFILE`, which Windows itself follows when it names the local app data. Started with another one, the app finds none of its files there and begins anew.
 - **Relative paths only.** The host reads the folders at every start, since the platform may move them (Android moves them with an app moved to adopted storage). Keep a path relative to a folder, and join it to the folder read at this start; never store an absolute path.
 - **`std::fs` does the rest.** Read and write from a worker thread: `AppFolders` is `Send`, so `spawn` takes a clone. Write a new file under a temporary name and rename it over the old one, so a crash leaves the old file whole.
-- **Every file is plaintext at rest.** The framework does not encrypt files: a file under any of the three folders is protected by the platform's own storage encryption only, and is readable by a backup where the app allows backups and by anyone with root on the device. Never write a key, a token or a secret to a file: keep it with the [secure store plugin](../../plugins/secure-store/rust/README.md), whose table says what each platform protects, or encrypt it first with a key kept there.
+- **Every file is plaintext at rest.** The framework does not encrypt files: a file under any of the three folders is protected by the platform's own storage encryption only, and is readable by a backup where the app allows backups and by anyone with root on the device. Never write a key, a token or a secret to a file: keep it with the [secure store plugin](#secrets), whose table says what each platform protects, or encrypt it first with a key kept there.
 
 ### Settings
 
-The crate `framebind-settings` keeps switches, numbers and short texts in one file (add it to the app's `Cargo.toml` beside `framebind-widgets`). **Never put a password, a key, a token or any other secret in it:** the file is plain.
+The crate `framebind-settings` keeps switches, numbers and short texts in one file (add it to the app's `Cargo.toml` beside `framebind-widgets`). **Never put a password, a key, a token or any other secret in it:** the file is plain. [Secrets](#secrets) says where they go.
 
 ```rust
 use framebind_settings::{Settings, SettingsError};
@@ -1421,12 +1469,388 @@ fn root() -> impl View {
 }
 ```
 
-- **Where it works.** The file is `framebind-settings/<name>.settings` in the `no_backup()` folder. Where the host gives no folders (Apple's systems, and a Linux or Windows app with no app id), `open` answers `NoFolders`; `Settings::open_in(folder, name)` takes a folder of your own.
-- **When it is saved.** A change is there at once and the thread `framebind-settings` writes the file. A save that fails is tried twice more. A change made while the app closes can be lost, and no call prevents that. For a change that must not be lost, call `settings.flush()` in a `spawn` job when it is made. Never flush on the UI thread: it waits for the disk. Settings from `open` panic there in a debug build; settings from `open_in` cannot know the UI thread and only hold the app up. Set a slider's value when the drag ends, not at each step.
+- **Where it works.** The file is `framebind-settings/<name>.settings` in the `no_backup()` folder. Where the host gives no folders (Apple's systems, and a Linux or Windows app with no app id), `open` answers `NoFolders`; `Settings::open_in(folder, name)` takes a folder of your own. On an iPhone make that folder first: a save makes none there and fails with `Io` ([why](apple-signing-and-distribution.md#the-privacy-manifest)).
+- **When it is saved.** A change is there at once and the thread `framebind-settings` writes the file. A save that fails is tried twice more. A change made while the app closes can be lost. For a change that must not be lost, call `settings.flush()` in a `spawn` job when it is made, or [as the window closes](#language-lifecycle-and-the-system-accent). Never flush on the UI thread: it waits for the disk. Settings from `open` panic there in a debug build; settings from `open_in` cannot know the UI thread and only hold the app up. Set a slider's value when the drag ends, not at each step.
 - **A refused file stays on disk** until the first save after `open_empty`. An `UnknownVersion` file was written by a newer version of the app, so replace it only when the user may lose what is in it.
 - **One state for each file.** Clones and every other open of the same file in the process share it, on any thread. `open_empty` on settings that are open clears them. Between two processes the last save wins.
 - **Settings are no signal.** Keep what a view follows in a signal, as above.
 - **Limits:** 512 settings, keys of 64 bytes (`a-z0-9._-`), texts of 4,096 bytes, a file of 64 KiB.
+
+### What a capture hides
+
+While an iPhone's screen is recorded, mirrored or shared, an app hides its secrets ([Forms](#10-forms)). To let your user choose, write `cx.env().hide_in_capture`:
+
+| Choice | What a capture shows |
+| --- | --- |
+| `CaptureHiding::Secrets` (the default) | The app, with a solid shape in place of each secret. |
+| `CaptureHiding::App` | An opaque cover, with the text of `captureCoverText` on it. |
+| `CaptureHiding::Nothing` | All of the app. |
+
+**Start strict and relax later, never the other way round.** The user's choice is known only once the app has read its settings, and a recording may run already. So the `app!` line passes the strictest choice you offer, and the root writes the user's when it is read:
+
+```rust
+use framebind_core::{BuildCx, CaptureHiding, ElementId, View};
+use framebind_widgets::switch_row;
+
+// In the `app!` line: AppConfig::new(root).hide_in_capture(CaptureHiding::App)
+
+fn hiding(whole_app: bool) -> CaptureHiding {
+    if whole_app { CaptureHiding::App } else { CaptureHiding::Secrets }
+}
+
+fn root() -> impl View {
+    move |cx: &mut BuildCx| -> ElementId {
+        let choice = cx.env().hide_in_capture;
+        let settings = open_settings().ok();
+        if let Some(settings) = &settings {
+            // Off until the user turns it on. With settings that cannot be read the app stays hidden.
+            choice.set(hiding(settings.bool("hide-app").unwrap_or(false)));
+        }
+        switch_row("Hide the whole app while the screen is recorded")
+            .toggled(move || choice.get() == CaptureHiding::App)
+            .on_change(move |on| {
+                choice.set(hiding(on));
+                if let Some(settings) = &settings {
+                    let _ = settings.set_bool("hide-app", on);
+                }
+            })
+            .build(cx)
+    }
+}
+```
+
+`open_settings` is yours ([Settings](#settings); on an iPhone it needs a folder of your own). An app that reads its settings later, after an unlock for one, writes the choice then: the cover is up until that moment if a recording runs, and the app is usable at once after it.
+
+- **When it holds.** A stricter choice holds from the next frame on, also in a capture that runs. From `App` to `Secrets` the cover goes after two frames.
+- **`Nothing` waits.** Chosen while a capture hides something, it holds once that capture has ended. Until then the secrets stay hidden: a caller who sees the screen could have asked the user for it. If you offer `Nothing`, say so where `Env::secrets_hidden` is true, for example "The secrets stay hidden until this recording or call has ended".
+- **A recording that runs when the app is opened** hides the secrets, also when the stored choice is `Nothing`. Who wants secrets in a recording opens the app first and then starts it. Only `AppConfig::hide_in_capture(CaptureHiding::Nothing)`, your own choice for every user, holds from the first frame.
+- **The framework stores nothing.** Keep the choice yourself, as above. It is no secret, so a plain settings file will do. Whoever holds the unlocked phone can change it; ask for the unlock first if that matters to your app.
+- **Other systems.** The code is the same everywhere. Android and Windows keep the window out of every capture and do not read the choice; a native Mac and Linux hide nothing. Show the setting on an iPhone only.
+
+### Secrets
+
+The plugin `framebind-plugin-secure-store` keeps small secrets, a token or an encrypted key, by name in the system's own store. What that store protects differs a lot between the systems, so the app says what it accepts.
+
+#### Add it
+
+`framebind add framebind-plugin-secure-store` adds the Rust half to the views crate. It then prints what is left to do, and writes none of it:
+
+- **Android:** the dependency line for `build.gradle.kts`, two lines for `framebind-app.properties`, and `SecureStorePlugin()` for the `plugins` list. No permission is needed.
+- **iPhone and Mac:** run `framebind add framebind-plugin-secure-store-apple`, and put the `.platform_half(..)` line that it prints into the `app!` line of `crates/notes-apple`. A Mac app also needs [a signature with a profile](#sign-a-mac-app-for-the-store).
+- **Linux and Windows:** run `framebind add framebind-plugin-secure-store-desktop`, and put its line into the `app!` line of `crates/notes-desktop`. Replace the id in it with the value of `desktop.id`. Nothing compares the two, and under another id the app finds none of its secrets.
+
+On a system with no half registered every call answers `Unavailable`.
+
+#### Read a token at the start
+
+```rust
+use framebind_core::plugin::CancelToken;
+use framebind_core::{Signal, View, after, signal, spawn};
+use framebind_plugin_secure_store::{Secret, SecureStore, SecureStoreError};
+use framebind_widgets::text;
+
+const TOKEN: &str = "refresh-token";
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Start { Waiting, SignedIn, SignIn, TryLater, UpdateApp }
+
+/// Only for a token that the server can take back: on Linux and Windows other programs can read it.
+fn token_store() -> SecureStore {
+    if cfg!(any(target_os = "linux", target_os = "windows")) {
+        SecureStore::any_strength()
+    } else {
+        SecureStore::app_only()
+    }
+}
+
+pub fn app() -> impl View {
+    let store = token_store();
+    let start = signal(Start::Waiting);
+    // At the first frame: while the root is built nothing can answer.
+    after(0, move || read_token(store, start));
+    text(move || {
+        let line = match start.get() {
+            Start::Waiting => "Opening…",
+            Start::SignedIn => "Signed in",
+            Start::SignIn => "Sign in",
+            Start::TryLater => "The secure store does not answer. Try again, or sign in.",
+            Start::UpdateApp => "Update the app to use what is stored.",
+        };
+        line.to_owned()
+    })
+}
+
+fn read_token(store: SecureStore, start: Signal<Start>) {
+    let is_queued = spawn(
+        move || next_step(store.get(TOKEN, &CancelToken::new())),
+        move |next| start.set(next),
+    );
+    if !is_queued {
+        start.set(Start::TryLater);
+    }
+}
+
+/// On a worker thread, so the secret never comes to the UI thread.
+fn next_step(found: Result<Option<Secret>, SecureStoreError>) -> Start {
+    match found {
+        // Check its form as any input's, then hand `token.expose()` to the code that talks to the
+        // server. `token` wipes itself when it drops.
+        Ok(Some(token)) if token.expose().len() == 32 => Start::SignedIn,
+        Ok(_) => Start::SignIn,
+        Err(SecureStoreError::TooWeak | SecureStoreError::KeyLost | SecureStoreError::Corrupt) => {
+            Start::SignIn
+        }
+        Err(SecureStoreError::UnknownVersion) => Start::UpdateApp,
+        Err(_) => Start::TryLater,
+    }
+}
+```
+
+- **Make the store on the UI thread, and call it on a worker thread.** A clone goes to each worker. In a debug build a call on the UI thread panics. Each call waits 10 seconds at most, `unlock` alone without an end.
+- **After a sign-in** `store.put(TOKEN, &bytes, &cancel)` keeps the new token. **At sign-out** `store.clear(&cancel)` deletes every secret of the app. When it fails, call it again, at the next start at the latest.
+- **`Locked` on Linux** is usual at a start. Offer a button that runs `store.unlock(&cancel)` on a worker thread: it asks the user and waits for them. When it answers `Refused`, go on without the secret. KeePassXC can ask at a `put` and a `delete` too. On the other systems `unlock` shows no window; try again when the user is back.
+- **Names** have 1 to 64 bytes of `a-z0-9._-` and do not start with a dot. They are not encrypted, so a name holds no address and no account. A secret has at most 16 KiB, and an app keeps at most 256. For more data, encrypt it yourself, keep it in a file and keep the key here.
+
+#### Which strength to ask for
+
+| | Stores where | Use it for |
+| --- | --- | --- |
+| `SecureStore::app_only()` | no other program of the user can read it: Android, the iPhone, a signed Mac app | a key, a token. **Start here** |
+| `SecureStore::any_strength()` | every system with a store | a token that the server can take back, when you accept that other programs can read it on Linux and Windows |
+| `.in_hardware()` on either | hardware holds the key | a secret that a copy of the disk must not give away. It keeps no program out |
+
+A system that gives less refuses the `put` and the `get` (`TooWeak`, `NoHardware`), and stores nothing. No call falls back to a weaker way by itself.
+
+#### When a `put` fails
+
+`error.may_have_stored()` says whether the secret may be in the store all the same: a `put` that ran out of time can still have finished. Then keep the app's own mark that there is a secret, and `delete` or `put` it later. Where it is false, nothing was written and the old secret is still there.
+
+#### Test it without a store
+
+`framebind_plugin_secure_store::testing::MemoryStore` keeps secrets in memory for a test. `answer_on` puts it behind the app's calls:
+
+```rust
+use framebind_plugin_secure_store::Readers;
+use framebind_plugin_secure_store::testing::MemoryStore;
+use framebind_test::TestApp;
+
+let store = MemoryStore::new(Readers::AppOnly);
+store.insert("token", b"old");
+let app = TestApp::with_native(my_root, |native| store.answer_on(native));
+```
+
+`refuse(Some(error))` makes each call fail, and `fail_after_storing(Some(error))` makes a `put` fail that did store. The module exists only in a build with debug assertions, so a release build that names it does not compile.
+
+#### What each system protects
+
+| | Android | iPhone | Mac, signed with a profile | Linux | Windows |
+| --- | --- | --- | --- | --- | --- |
+| Where a secret is | a file of the app, encrypted with a key in the Keystore | the Keychain | the data protection keychain | the user's keyring: GNOME Keyring, KWallet, KeePassXC | a file of the app that Windows encrypts for the signed-in user |
+| Another program of the user reads it | no | no | no | **yes, while the keyring is open** | **yes** |
+| `app_only()` | stores | stores | stores | `TooWeak` | `TooWeak` |
+| `in_hardware()` | stores where the phone's hardware holds the key, else `NoHardware` | stores | stores | `NoHardware` | `NoHardware` |
+| After an uninstall | gone | erased at the first call of the next install | stays | stays | stays |
+
+Windows has no protection with the PC's security chip: `in_hardware()` answers `NoHardware` on every PC. A Mac app without a profile gets `NotSigned` from every call, and a Linux session without a keyring `Unavailable`. No system protects a secret from an administrator or from code inside the app. In the iOS simulator `app_only()` works and protects nothing.
+
+#### Three rules
+
+1. **`Ok(None)` while the app has data that needs the secret means that the secret is lost.** It is not a first start. Ask for the password, and make no new key for the old data.
+2. **Do not overwrite a secret that has no other copy,** not after `None` and not after `KeyLost` or `Corrupt`. It can become readable again, for example once an old Windows password is set again. No error deletes anything; a `put` does.
+3. **What `get` returns on Linux and Windows is input from outside.** Another program can have put it there. Check its length and form. Check a key against data of the account before you encrypt with it. With no data to check it against, make a new one. Take no server's address from the store, and show which account a token signed in.
+
+The crate's docs have a whole example of a key that is checked so, and what to do with each error: `cargo doc --open -p framebind-plugin-secure-store`.
+
+#### A vault on Linux and Windows
+
+**A vault keeps no key there that opens it by itself.** Any program that the user runs could read it. Keep the key only encrypted under the user's password or PIN, or keep nothing and ask at each start, which is what `app_only()` leads to.
+
+An uninstall leaves the secrets, and a backup can hold them after a `clear`. So offer "Delete my data", which calls `clear`, and have the server take the token back at sign-out.
+
+#### When a secret is gone
+
+| System | What happened | The app gets |
+| --- | --- | --- |
+| iPhone, Mac | The app's data came to another device from a backup. The secrets do not come along | `None` |
+| iPhone | The file `secure-store-installed` in Application Support is missing, because the app emptied that folder or the phone was restored without it. The next call takes this for a new install and erases the secrets | `None` |
+| iPhone, Mac | A later version of the app no longer has the keychain group that was its first | `None` |
+| Android | The phone can no longer use the key. `clear` gives up every secret and lets the next `put` make a new key | `Unavailable` until then |
+| Windows | An administrator set a new password for the account | `KeyLost`, until the old password is set again |
+| Windows | Windows signed in with a temporary profile, or the program was started with another `USERPROFILE` | `None` |
+| Linux | Another keyring program answers, or the KeePassXC database is not open | `None` |
+| Mac, Linux, Windows | The app has another id | `None` |
+
+**KeePassXC refuses some values.** A secret that holds one of its references, such as `{REF:P@I:46C9B1FFBD4ABC4BBB260C6190BAD20C}`, is `Refused`, and the old one stays. If your secrets are free text, encode them first, in Base64 for example. GNOME Keyring and KWallet take every value.
+
+#### Sign a Mac app for the store
+
+The store uses only the keychain that macOS opens to apps with a provisioning profile. `framebind run mac` and `framebind build mac` add none, with or without `--sign`. So sign the built app again:
+
+1. In your Apple Developer account make a Mac provisioning profile for `apple.id`.
+2. Copy it to `Contents/embedded.provisionprofile` in the app.
+3. Write an entitlements file with `com.apple.application-identifier` (`<team>.<apple.id>`) and `com.apple.developer.team-identifier` (`<team>`), and `keychain-access-groups` if the app has groups.
+4. Sign with the hardened runtime, and read back what the app carries:
+
+   ```sh
+   codesign --force --options runtime --entitlements notes.entitlements --sign "<identity>" <app>
+   codesign -d --entitlements - <app>
+   ```
+
+macOS ends an app at its start when the profile does not allow its entitlements. Without the hardened runtime another program can run its code inside the app and read the secrets.
+
+#### What ran, and what did not
+
+- **Android:** the Kotlin half passed its test app on two virtual phones and a Pixel 8. Not tried: a locked phone and a changed screen lock.
+- **iPhone and Mac:** the half ran in the iOS simulator. In an unsigned Mac app each call was `NotSigned`. **It never ran on an iPhone or in a Mac app with a profile, so the signing steps above are untried.**
+- **Linux:** put, get and delete ran with GNOME Keyring 48.0, KWallet 6.13.0 and KeePassXC 2.7.10. Nobody has answered a keyring's window, so `unlock` with a person is untried.
+- **Windows:** the tests passed on Windows Server 2022 and 2025 and Windows 11 on Arm. Not tried: Windows 10, Windows 11 on an Intel or AMD PC, a company's domain, a Microsoft account.
+
+More on each system: the READMEs of the [Apple half](../../plugins/secure-store/apple/README.md) and of the [Linux and Windows half](../../plugins/secure-store/desktop/README.md), and [the security page](../security.md#the-secure-store).
+
+### Notifications
+
+The plugin `framebind-plugin-notifications` shows, replaces, removes and schedules local notifications, and tells the app which one was tapped. It has no push messages from a server.
+
+#### Add it
+
+`framebind add framebind-plugin-notifications` adds the Rust half to the views crate. It then prints what is left to do, and writes none of it:
+
+- **Android:** the dependency line for `build.gradle.kts`, two lines for `framebind-app.properties` with the key `permission.android.permission.POST_NOTIFICATIONS = true`, and `NotificationsPlugin()` for the `plugins` list. The small icon is a ring around a dot until the app [names its own](../../plugins/notifications/rust/README.md#registering-the-plugin-in-an-android-app).
+- **iPhone and Mac:** run `framebind add framebind-plugin-notifications-apple`, and put the `.platform_half(..)` line that it prints into the `app!` line of `crates/notes-apple`.
+- **Linux and Windows:** run `framebind add framebind-plugin-notifications-desktop`, and put its line into the `app!` line of `crates/notes-desktop`. Each system needs [a little more](#what-the-app-installs-on-linux-and-windows).
+
+On a system with no half registered every call answers `Unavailable`.
+
+#### Ask, show, listen, clear
+
+```rust
+use framebind_core::{View, signal};
+use framebind_plugin_notifications::{
+    Notification, NotificationId, PermissionState, Place, clear, on_tap, request_access, show,
+};
+use framebind_widgets::{button, column, text};
+
+const SYNC_DONE: NotificationId = NotificationId::new(0); // 0 to 23
+const INBOX: Place = Place::new(1); // a number the app gives a meaning
+
+pub fn app() -> impl View {
+    let line = signal("Locked");
+    // This app starts locked: what an earlier run left goes first.
+    clear(|_| {});
+    on_tap(move |tap| {
+        if tap.place == INBOX {
+            line.set("Unlock to open the inbox"); // a tap opens no lock
+        }
+    });
+    column((
+        text(move || line.get().to_owned()),
+        button("Tell me when a sync is done").on_tap(move || {
+            request_access(move |answer| {
+                line.set(match answer {
+                    Ok(PermissionState::Granted) => "You are told after each sync",
+                    Ok(PermissionState::Blocked) => "Turn notifications on in the settings",
+                    _ => "No notifications",
+                });
+            });
+        }),
+        button("Sync").on_tap(move || {
+            show(SYNC_DONE, Notification::fixed("Sync finished").place(INBOX), move |result| {
+                if result.is_err() {
+                    line.set("The system did not take the notification");
+                }
+            });
+        }),
+        button("Lock").on_tap(move || {
+            line.set("Locked");
+            clear(|_| {});
+        }),
+    ))
+}
+```
+
+- **Ask from a tap of the user's,** on a screen that says what for. On Android 13 and later, the iPhone and the Mac nothing shows before the user allowed it, and the plugin does not ask by itself.
+- **Call `on_tap` once, in the root view.** It hears the tap that started the app too. A tap is a wish to go somewhere and no proof: on Linux and Windows any program of the user can make one.
+- **A `show` of the same id replaces the old notification.** There are 24 ids. `on_result` comes over a second after the post, so nothing on screen waits for it.
+- **`schedule(id, after_ms, notification, ..)`** hands a notification to the system for later, 30 days ahead at most. It can come late: on Android up to three quarters of its delay, an hour at most from Android 12 on, and later while the phone idles.
+
+#### What works where
+
+| | Android | iPhone | Mac | Linux | Windows |
+| --- | --- | --- | --- | --- | --- |
+| The user has to allow it first | from Android 13 | yes | yes | no | no |
+| `LockScreen::Hidden` keeps it off a locked screen | yes, with a secure lock | **no: title** | **no: title** | **no: title** | **no: title** |
+| `schedule` while the app is closed | yes; a restart of the phone drops it | yes | yes | no: `NotOnThisSystem` | yes |
+| `on_tap` says which one | yes | yes; a tap that starts the app may tell nothing | yes | with a `.service` file and `xdg-desktop-portal` 1.19.4 or later | yes |
+| `show` says that the user turned them off | yes | yes | yes | no | yes |
+| `open_settings` opens a page | yes | yes | no | no | yes |
+
+`abilities(..)` answers most of this as the app runs, so a screen can leave out what the system cannot do.
+
+#### What a vault puts in one
+
+**Everything in a notification leaves the app.** It can be read on a locked screen, by apps with notification access, in the system's history, on a paired watch. GNOME writes the title and the text to the disk until the notification is removed, and you should count on the same on Windows.
+
+- **Use `Notification::fixed`,** with a sentence of the app's own: "Sync finished", "A device asks for access". It takes no `String`. The time of it alone can tell something.
+- **`Notification::with_user_text`** is the way for the user's words, a reminder's title for example. A vault puts no title, name or value of an entry there.
+- **A `Place` stands for a screen,** never for a record. The app finds the record itself after its lock.
+- **Leave `LockScreen::Hidden`,** the default. Only Android can keep a notification off the locked screen. Elsewhere `Hidden` posts the title and leaves the text out, on the unlocked screen too. So a title that must not show on a locked screen does not go in a notification. `Shown` and `ShownUnlessUserHidesContent` add the text.
+
+#### At lock, at sign-out and at the start
+
+```rust
+fn take_everything_away() {
+    framebind_plugin_notifications::clear(|_| {});
+    framebind_plugin_live_update::end_all(); // in an app that has live updates
+}
+```
+
+`clear` removes every notification of this plugin, shown, scheduled and waiting, from earlier runs too. It does not touch the Live Updates plugin's, and `end_all` does not touch these: an app with both calls both.
+
+**An app that starts locked calls them at its start as well.** A new run removes nothing by itself, and a crash or a kill can have left something. After an error there is nothing to do: the plugin tries again while the app runs.
+
+What `clear` does not reach: a copy in the system's history or on a watch, and on Linux what the app posted under another app id. An app for the Mac that is signed ad hoc does not reach what an older build of it posted.
+
+#### An Apple app with its own delegate
+
+The notification center of an Apple app has one delegate. The plugin sets its own when the app has none. When your code sets one, for its own notifications or for push messages, yours stays, and then:
+
+- no tap reaches `on_tap`, and `abilities` says so;
+- your delegate decides whether the plugin's notifications show while the app is in front. Their identifiers start with `dev.framebind.notifications.`.
+
+Apple keeps 64 scheduled notifications of an app, yours and the plugin's together, and drops the oldest without a word.
+
+#### What the app installs on Linux and Windows
+
+**Linux: two files.** GNOME shows nothing of an app that has no `.desktop` file, and `show` answers `Ok` all the same. An app that uses `on_tap` also installs `<app id>.service`, by which the session bus starts it for a tap. [Section 1.8](#18-an-app-on-linux-the-desktop-file) shows both. `framebind build linux` writes both, the second in a release only with `--exec`. Without the second no tap is told.
+
+**Windows: an app id, and two registry keys.** The app has an id when `desktop.id` is set and has at most 128 characters. Without one every post is `Unavailable`. The first notification writes two keys below `HKEY_CURRENT_USER\Software\Classes`: `AppUserModelId\<app id>` with the app's name, and `CLSID\{..}` with the program's path, by which Windows starts the app for a click. They hold no text of a notification.
+
+A program that is deleted by hand leaves both behind. Your uninstaller runs the app once with a word of your own, and the app calls `forget_registration`, which removes the keys and the notifications:
+
+```rust
+framebind_desktop::app!(|| {
+    use framebind_plugin_notifications_desktop::{NotificationsHalf, forget_registration};
+    if std::env::args().any(|argument| argument == "--uninstall") {
+        let is_gone = forget_registration("com.example.notes").is_ok();
+        std::process::exit(if is_gone { 0 } else { 1 });
+    }
+    framebind_desktop::AppConfig::new(notes::app).platform_half(NotificationsHalf::new())
+});
+```
+
+#### Limits
+
+A title has at most 96 bytes, a text 192. An app has at most 8 channels (`NotificationChannel`, which on Android the user can turn off one by one). One `show` goes out every 1.25 seconds, and at most 8 wait; the next one answers `Busy`. There are no pictures, buttons or answers in a notification.
+
+#### What ran, and what did not
+
+- **Android:** the Kotlin half passed its test app on virtual phones with Android 11, 14, 16 and 17, without the Rust half. Nobody has looked at it on a phone or at a locked screen.
+- **Mac:** a person saw notifications come, change and go. A test app checked the system's lists. Nobody has looked at a tap, a locked screen or the settings.
+- **iPhone:** a test app ran in the simulator. **Never on a real iPhone.**
+- **Linux:** the half ran in its tests, over a portal of the tests' own. **No app has shown a notification on a real desktop with it.**
+- **Windows:** a small app posted one on Windows Server 2022 and 2025 and Windows 11 on Arm, and a click made by a program reached it. A person has seen one on a Windows 10 PC. **Nobody has reported a click with a mouse or a locked screen.** The window did not come to the front each time.
+
+More on each system: the READMEs of the [Rust half](../../plugins/notifications/rust/README.md), the [Apple half](../../plugins/notifications/apple/README.md) and the [Linux and Windows half](../../plugins/notifications/desktop/README.md).
 
 ## 14. Custom drawing
 

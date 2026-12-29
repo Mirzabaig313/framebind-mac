@@ -1,6 +1,5 @@
-//! `framebind build linux` and `run linux` of the real binary, on stubs of cargo and rustc and the
-//! machine's own tar. The program the stub cargo reports is this test's `framebind` binary: a real ELF
-//! file whose libraries are those of any Rust program. `tests/template.rs` builds a real app.
+//! The real binary's Linux build and run, with stubs of cargo and rustc and the machine's own tar.
+//! The built program is `framebind` itself.
 #![cfg(target_os = "linux")]
 
 use std::fs;
@@ -9,24 +8,15 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
+mod stubs;
 mod support;
 
+use stubs::{output_of, start, stub, write};
 use support::TempFolder;
 
 const SETTINGS: &str = "desktop.platforms = linux\ndesktop.crate = hello-desktop\n\
                         desktop.title = Hello App\ndesktop.id = com.example.hello\n";
 
-fn write(path: &Path, text: &str) {
-    fs::create_dir_all(path.parent().expect("a parent")).expect("the folder is created");
-    fs::write(path, text).expect("the file is written");
-}
-
-fn stub(path: &Path, body: &str) {
-    write(path, &format!("#!/bin/sh\n{body}\n"));
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).expect("the stub runs");
-}
-
-/// An app in `folder` and the stubs that build it; the program is a copy of `program`.
 fn app(folder: &TempFolder, program: &Path) -> PathBuf {
     let root = folder.path.canonicalize().expect("the folder");
     let app = root.join("hello");
@@ -60,7 +50,7 @@ esac"#
     app
 }
 
-/// `framebind` with `words` in `app`, under a umask that keeps everything from other users.
+/// With a umask that shuts other users out.
 fn command(app: &Path, words: &[&str]) -> Command {
     let root = app.parent().expect("a parent");
     let mut command = Command::new("/bin/sh");
@@ -77,11 +67,9 @@ fn command(app: &Path, words: &[&str]) -> Command {
 }
 
 fn framebind(app: &Path, words: &[&str]) -> Output {
-    let output = command(app, words).output();
-    output.expect("the framebind binary runs")
+    output_of(&mut command(app, words))
 }
 
-/// The names in `folder`, sorted.
 fn names(folder: &Path) -> Vec<String> {
     let entries = fs::read_dir(folder).expect("the folder");
     let mut names: Vec<String> = entries
@@ -109,6 +97,8 @@ fn own_binary() -> &'static Path {
 fn a_release_ships_a_folder_and_an_archive() {
     let folder = TempFolder::new("linux-build");
     let app = app(&folder, own_binary());
+    let asset = "assets/images/beach.jpg";
+    write(&app.join(asset), "a beach");
     let output = framebind(&app, &["build", "linux", "release"]);
     let printed = text(&output.stdout);
     let error = text(&output.stderr);
@@ -123,7 +113,7 @@ fn a_release_ships_a_folder_and_an_archive() {
     let tar = |words: &[&str]| {
         let mut command = Command::new("tar");
         command.args(words).arg(&archive).current_dir(&unpacked);
-        let output = command.output().expect("tar starts");
+        let output = output_of(&mut command);
         assert!(output.status.success(), "{}", text(&output.stderr));
         text(&output.stdout)
     };
@@ -132,6 +122,20 @@ fn a_release_ships_a_folder_and_an_archive() {
         assert!(line.contains(" 0/0 "), "the builder's number: {line}");
         assert!(line.contains(&format!(" {name}/")), "the folder: {line}");
     }
+    let listing = tar(&["-tzf"]);
+    let packed: Vec<&str> = listing.lines().map(|line| &line[name.len()..]).collect();
+    assert_eq!(
+        packed[..6],
+        [
+            "/",
+            "/assets/",
+            "/assets/images/",
+            "/assets/images/beach.jpg",
+            "/hello",
+            "/share/"
+        ],
+        "sorted by name"
+    );
     tar(&["-xpzf"]);
     let entry = "share/applications/com.example.hello.desktop";
     let icon = "share/icons/hicolor/scalable/apps/com.example.hello.svg";
@@ -144,12 +148,30 @@ fn a_release_ships_a_folder_and_an_archive() {
             ("share/icons/hicolor/scalable/apps", 0o755),
             (entry, 0o644),
             (icon, 0o644),
+            ("assets", 0o755),
+            ("assets/images", 0o755),
+            (asset, 0o644),
         ] {
             assert_eq!(mode(&root.join(file)), bits, "{file}");
         }
         let shipped = fs::read(root.join("hello")).expect("the program");
         assert!(shipped == fs::read(own_binary()).expect("the binary"));
     }
+}
+
+#[test]
+fn a_linked_asset_exits_2_and_is_named() {
+    let folder = TempFolder::new("linux-linked-asset");
+    let app = app(&folder, own_binary());
+    fs::create_dir(app.join("assets")).expect("a folder");
+    std::os::unix::fs::symlink("/etc/hostname", app.join("assets/a.png")).expect("a link");
+    let output = framebind(&app, &["build", "linux"]);
+    assert_eq!(output.status.code(), Some(2));
+    let error = text(&output.stderr);
+    assert!(
+        error.starts_with("assets/a.png is a symbolic link"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -181,7 +203,7 @@ fn a_wrong_setup_exits_2_and_a_wrong_option_64() {
     assert_eq!(output.status.code(), Some(2));
 }
 
-/// The program here is `framebind` itself, which ends with 64 when it is given no command.
+/// `framebind` exits with 64 when it gets no command.
 #[test]
 fn a_run_starts_the_program_and_reads_its_code() {
     let folder = TempFolder::new("linux-run");
@@ -199,8 +221,7 @@ fn a_run_starts_the_program_and_reads_its_code() {
     );
 }
 
-/// Pairs of release builds of one app, started up to 90 ms apart. Both succeed, and what is left is
-/// one whole folder, one whole archive and nothing of either run.
+/// Two builds at once: both succeed, and one whole result is left.
 #[test]
 fn two_builds_at_once_both_succeed() {
     let folder = TempFolder::new("linux-pairs");
@@ -208,14 +229,13 @@ fn two_builds_at_once_both_succeed() {
     let out = app.join("target/desktop/linux");
     let archive = format!("hello-0.3.0-linux-{}.tar.gz", std::env::consts::ARCH);
     for pair in 0..40 {
-        let start = || {
+        let start_build = || {
             let mut build = command(&app, &["build", "linux", "release"]);
-            build.stdout(Stdio::piped()).stderr(Stdio::piped());
-            build.spawn().expect("the framebind binary runs")
+            start(build.stdout(Stdio::piped()).stderr(Stdio::piped()))
         };
-        let first = start();
+        let first = start_build();
         std::thread::sleep(Duration::from_millis(pair * 90 / 39));
-        let second = start();
+        let second = start_build();
         for build in [first, second] {
             let output = build.wait_with_output().expect("it ends");
             let error = text(&output.stderr);
@@ -223,11 +243,7 @@ fn two_builds_at_once_both_succeed() {
         }
         assert_eq!(names(&out), [archive.as_str(), "release"], "pair {pair}");
         assert_eq!(names(&out.join("release")), ["hello", "share"]);
-        let listed = Command::new("tar")
-            .arg("-tzf")
-            .arg(out.join(&archive))
-            .output()
-            .expect("tar starts");
+        let listed = output_of(Command::new("tar").arg("-tzf").arg(out.join(&archive)));
         assert!(listed.status.success(), "pair {pair}");
         assert_eq!(text(&listed.stdout).lines().count(), 10, "pair {pair}");
     }
@@ -237,10 +253,8 @@ fn two_builds_at_once_both_succeed() {
 fn a_closed_pipe_leaves_a_whole_build() {
     let folder = TempFolder::new("linux-pipe");
     let app = app(&folder, own_binary());
-    let mut build = command(&app, &["build", "linux", "release"])
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("the framebind binary runs");
+    let mut build = command(&app, &["build", "linux", "release"]);
+    let mut build = start(build.stdout(Stdio::piped()));
     drop(build.stdout.take());
     assert_eq!(build.wait().expect("it ends").code(), Some(0));
     let out = app.join("target/desktop/linux");
@@ -248,7 +262,6 @@ fn a_closed_pipe_leaves_a_whole_build() {
     assert_eq!(names(&out.join("release")), ["hello", "share"]);
 }
 
-/// The ids of the processes that run `program`.
 fn running(program: &Path) -> Vec<String> {
     let mut ids = names(Path::new("/proc"));
     ids.retain(|id| {
@@ -258,7 +271,6 @@ fn running(program: &Path) -> Vec<String> {
     ids
 }
 
-/// Waits until `is_done`, for at most 20 s.
 fn wait_until(what: &str, is_done: impl Fn() -> bool) {
     let end = Instant::now() + Duration::from_secs(20);
     while !is_done() {
@@ -267,24 +279,17 @@ fn wait_until(what: &str, is_done: impl Fn() -> bool) {
     }
 }
 
-/// SIGTERM to the tool alone, as an editor's stop button sends it. The app is `yes`, which never ends
-/// by itself and needs the C library alone.
+/// To the tool alone, as an editor's stop button does. The app is `yes`, which never ends.
 #[test]
 fn a_stopped_tool_takes_the_app_with_it() {
     let folder = TempFolder::new("linux-stop");
     let app = app(&folder, Path::new("/usr/bin/yes"));
     let program = app.join("target/desktop/linux/debug/hello");
-    let mut tool = command(&app, &["run", "linux"])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("the framebind binary runs");
+    let mut tool = command(&app, &["run", "linux"]);
+    let mut tool = start(tool.stdout(Stdio::null()).stderr(Stdio::null()));
     wait_until("the app starts", || !running(&program).is_empty());
-    let sent = Command::new("kill")
-        .args(["-s", "TERM", "--", &tool.id().to_string()])
-        .status()
-        .expect("kill starts");
-    assert!(sent.success());
+    let sent = output_of(Command::new("kill").args(["-s", "TERM", "--", &tool.id().to_string()]));
+    assert!(sent.status.success());
     assert_eq!(tool.wait().expect("it ends").code(), None, "a signal");
     wait_until("the app ends with the tool", || {
         running(&program).is_empty()

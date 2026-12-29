@@ -1,5 +1,3 @@
-//! What a put and a delete leave in the keyring, also beside another program.
-
 use framebind_plugin_secure_store::MAX_SECRET_BYTES;
 use framebind_plugin_secure_store::platform::{ErrorCode, SecretKeeper};
 
@@ -77,7 +75,7 @@ fn two_puts_of_a_new_name_leave_one_item() {
     });
     assert!(other.try_iter().all(|answer| answer == Ok(())));
     assert_eq!(keyring.with(|ring| ring.items().count()), 20);
-    // Forced: the other program's item comes behind the search that found none.
+    // The other program's item comes after the search that found none.
     keyring.with(|ring| {
         ring.behind("SearchItems", |ring| {
             ring.plant(0, APP, "forced", b"theirs");
@@ -204,7 +202,7 @@ fn delete_removes_every_match() {
         ring.plant(1, APP, "token", b"2");
         ring.plant(1, APP, "another", b"3");
         let gone = ring.plant(1, APP, "token", b"4");
-        // One goes by itself behind the search.
+        // One goes by itself after the search.
         ring.behind("SearchItems", move |ring| ring.remove(&gone));
         let (_bus, keyring, keeper) = served(ring);
         assert_eq!(keeper.delete("token"), Ok(true));
@@ -318,4 +316,19 @@ fn a_delete_as_the_wallet_closes_is_no_success() {
         ring.ahead_of("Delete", |ring| ring.lock_all(true));
     });
     assert_eq!(put(&keeper, "token", b"new"), Err(ErrorCode::Unavailable));
+}
+
+#[test]
+#[ignore = "needs dbus-daemon: run with --include-ignored on Linux"]
+fn a_reference_of_keepassxc_is_refused() {
+    let (_bus, keyring, keeper) = served(Ring::keepassxc());
+    let reference = b"a{REF:P@I:46C9}b";
+    assert_eq!(put(&keeper, "token", b"old"), Ok(()));
+    let refused = Err(ErrorCode::Refused);
+    assert_eq!(put(&keeper, "token", reference), refused, "over a secret");
+    assert_eq!(get(&keeper, "token"), found(b"old"), "it stays");
+    assert_eq!(put(&keeper, "new", reference), refused, "a new name");
+    assert_eq!(get(&keeper, "new"), Ok(None));
+    assert_eq!(keeper.delete("new"), Ok(true));
+    assert_eq!(keyring.with(|ring| ring.secrets()), [b"old"]);
 }

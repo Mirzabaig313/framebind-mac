@@ -1,9 +1,12 @@
-use framebind_host::driver::{Configure, DEFAULT_HEIGHT_DP, DEFAULT_WIDTH_DP, UNSCALED};
+use framebind_host::driver::{Configure, UNSCALED};
 
 use super::{MAX_SCALE_120THS, MIN_SCALE_120THS, ScaleStep, WindowScale, buffer_side};
 use crate::wayland::outputs::Outputs;
 
-/// The toplevel's configure of `width` by `height` surface units, shown.
+/// The size of a new window.
+const START: (i32, i32) = (900, 500);
+
+/// A configure in surface units, for a visible window.
 fn logical(width: i32, height: i32) -> Configure {
     Configure {
         width,
@@ -13,14 +16,14 @@ fn logical(width: i32, height: i32) -> Configure {
     }
 }
 
-/// A window scale with a viewport, at a fractional scale of `scale_120ths`.
+/// A window at a fractional scale.
 fn fractional(scale_120ths: u32) -> WindowScale {
-    let mut scale = WindowScale::new(true);
+    let mut scale = WindowScale::new(true, START);
     assert!(scale.fractional_scale(scale_120ths));
     scale
 }
 
-/// Outputs 1 at scale 1 and 2 at scale 2.
+/// Output 1 has the scale 1, and 2 the scale 2.
 fn two_outputs() -> Outputs {
     let mut outputs = Outputs::default();
     outputs.added(1);
@@ -48,9 +51,9 @@ fn a_scale_of_150_in_120ths_sizes_the_buffer() {
 
 #[test]
 fn rounding_never_leaves_a_gap() {
-    // 1001 * 1.5 = 1501.5: truncated, the buffer is half a pixel short of the surface.
+    // 1001 * 1.5 = 1501.5. Truncated, the buffer would be half a pixel short.
     assert_eq!(buffer_side(1001, 180), 1502);
-    // 1001 * 1.25 = 1251.25: rounded up, the buffer is three quarters of a pixel too wide.
+    // 1001 * 1.25 = 1251.25. Rounded up, the buffer would be too wide.
     assert_eq!(buffer_side(1001, 150), 1251);
     for scale_120ths in [126, 135, 144, 150, 168, 180, 210, 225, 300] {
         for side in 1..=2_000_i64 {
@@ -59,7 +62,7 @@ fn rounding_never_leaves_a_gap() {
                 i32::try_from(side).expect("small"),
                 scale_120ths,
             ));
-            // Within half a pixel, and a half rounds away from zero.
+            // Within half a pixel, with halves rounded away from zero.
             assert!(
                 (exact - 59..=exact + 60).contains(&(px * 120)),
                 "{side} at {scale_120ths}/120 gave {px}"
@@ -92,7 +95,7 @@ fn a_zero_scale_is_refused() {
 #[test]
 fn without_the_protocol_the_integer_scale_applies() {
     let outputs = two_outputs();
-    let mut scale = WindowScale::new(true);
+    let mut scale = WindowScale::new(true, START);
     assert!(scale.entered(2, &outputs));
     assert_eq!(scale.scale_120ths(&outputs), 240, "the output's scale");
     assert!(scale.preferred_buffer_scale(3));
@@ -110,7 +113,7 @@ fn without_the_protocol_the_integer_scale_applies() {
 #[test]
 fn without_a_viewport_the_window_stays_unscaled() {
     let outputs = two_outputs();
-    let mut scale = WindowScale::new(false);
+    let mut scale = WindowScale::new(false, START);
     scale.fractional_scale(150);
     scale.preferred_buffer_scale(2);
     scale.entered(2, &outputs);
@@ -123,10 +126,10 @@ fn without_a_viewport_the_window_stays_unscaled() {
 #[test]
 fn a_move_to_another_output_lays_out_once() {
     let outputs = two_outputs();
-    let mut scale = WindowScale::new(true);
+    let mut scale = WindowScale::new(true, START);
     scale.entered(1, &outputs);
     scale.configure(logical(800, 600), &outputs);
-    // On both outputs at once, the larger scale applies.
+    // On both outputs the larger scale applies.
     scale.entered(2, &outputs);
     let step: ScaleStep = scale.rescale(&outputs).expect("the new scale at the enter");
     assert_eq!(step.configure.width, 1600);
@@ -154,7 +157,7 @@ fn a_fractional_scale_ignores_the_outputs() {
 #[test]
 fn an_unknown_output_is_not_entered() {
     let outputs = two_outputs();
-    let mut scale = WindowScale::new(true);
+    let mut scale = WindowScale::new(true, START);
     assert!(!scale.entered(9, &outputs));
     assert!(!scale.left(9));
     assert!(scale.entered(1, &outputs));
@@ -177,22 +180,16 @@ fn a_new_scale_keeps_the_logical_size() {
 }
 
 #[test]
-fn a_first_size_of_zero_is_the_default() {
+fn a_first_size_of_zero_is_that_of_a_new_window() {
     let mut scale = fractional(180);
     let step = scale.configure(logical(0, 0), &Outputs::default());
-    assert_eq!(
-        step.destination,
-        Some((DEFAULT_WIDTH_DP, DEFAULT_HEIGHT_DP))
-    );
-    assert_eq!(
-        (step.configure.width, step.configure.height),
-        (DEFAULT_WIDTH_DP * 3 / 2, DEFAULT_HEIGHT_DP * 3 / 2)
-    );
+    assert_eq!(step.destination, Some(START));
+    assert_eq!((step.configure.width, step.configure.height), (1350, 750));
 }
 
 #[test]
 fn an_early_scale_waits_for_the_first_configure() {
-    let mut scale = WindowScale::new(true);
+    let mut scale = WindowScale::new(true, START);
     assert!(scale.fractional_scale(150));
     assert!(scale.rescale(&Outputs::default()).is_none(), "no size yet");
     let step = scale.configure(logical(100, 100), &Outputs::default());
@@ -247,7 +244,7 @@ fn a_rescale_keeps_the_suspended_state() {
 #[test]
 fn a_removed_output_is_left() {
     let mut outputs = two_outputs();
-    let mut scale = WindowScale::new(true);
+    let mut scale = WindowScale::new(true, START);
     scale.entered(2, &outputs);
     scale.configure(logical(800, 600), &outputs);
     outputs.removed(2);
@@ -275,18 +272,18 @@ fn the_first_configure_guesses_the_outputs_scale() {
     let mut one = Outputs::default();
     one.added(1);
     one.scale_sent(1, 2);
-    let first = WindowScale::new(true).configure(logical(800, 600), &one);
+    let first = WindowScale::new(true, START).configure(logical(800, 600), &one);
     assert_eq!(first.new_scale, Some(240), "one output at 2");
-    let first = WindowScale::new(true).configure(logical(800, 600), &two_outputs());
+    let first = WindowScale::new(true, START).configure(logical(800, 600), &two_outputs());
     assert_eq!(first.new_scale, Some(240), "outputs at 1 and 2");
-    let first = WindowScale::new(true).configure(logical(800, 600), &Outputs::default());
+    let first = WindowScale::new(true, START).configure(logical(800, 600), &Outputs::default());
     assert_eq!(first.new_scale, Some(120), "no output");
 }
 
 #[test]
 fn an_enter_ends_the_guess() {
     let outputs = two_outputs();
-    let mut scale = WindowScale::new(true);
+    let mut scale = WindowScale::new(true, START);
     scale.configure(logical(800, 600), &outputs);
     assert!(scale.entered(1, &outputs));
     let step = scale.rescale(&outputs).expect("the output it is on");

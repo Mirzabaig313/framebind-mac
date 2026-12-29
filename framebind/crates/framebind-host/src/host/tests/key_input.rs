@@ -1,6 +1,3 @@
-//! Keys of a hardware keyboard: what the app takes wants a frame, what it leaves does not, and
-//! the mark of the field they go to changes with everything that happens to it.
-
 use super::*;
 use crate::testing::heap;
 use framebind_core::{
@@ -11,7 +8,6 @@ use framebind_text::{EditBuffer, TextStyle};
 
 const INK: Rgba = Rgba(20, 20, 20, 255);
 
-/// A field's buffer and config, and the focus.
 #[derive(Clone, Copy)]
 struct Parts {
     field: ElementId,
@@ -20,7 +16,6 @@ struct Parts {
     focus: Signal<Option<ElementId>>,
 }
 
-/// A host drawn once whose root is a field, not focused.
 fn field_host() -> (TestHost, Parts) {
     let parts: Rc<Cell<Option<Parts>>> = Rc::default();
     let kept = Rc::clone(&parts);
@@ -137,7 +132,7 @@ fn the_mark_changes_with_the_field() {
     assert_ne!(composing, mark);
     assert!(composing.is_some_and(|field| field.is_composing()));
     assert!(mark.is_some_and(|field| !field.is_composing()));
-    // The app rewrites the field with the caret and the composing text in the same place.
+    // The caret and the composing text stay in the same place.
     host.core.app.update(|| {
         buffer.update(|b| {
             b.set_text("two´");
@@ -172,11 +167,106 @@ fn the_focus_is_read_as_it_moves() {
     assert_eq!(host.core.focused_element(), Some(parts.field));
 }
 
-/// A field with no action leaves a held Enter's repeats to the platform, as it does the press.
 #[test]
 fn a_held_enter_with_no_action_is_left() {
     let (mut host, _) = focused();
     let enter = key(Key::Enter);
     assert!(!host.core.key_event(enter));
     assert!(!host.core.key_event(enter.with_repeat(true)));
+}
+
+/// A host whose app counts the backs it gets. `claims` makes Escape a shortcut of the app's, and
+/// `field` gives the focus to a text field.
+fn back_host(can_go_back: bool, claims: bool, field: bool) -> (TestHost, Rc<Cell<u32>>) {
+    let backs: Rc<Cell<u32>> = Rc::default();
+    let counted = Rc::clone(&backs);
+    let made: Rc<Cell<Option<Parts>>> = Rc::default();
+    let kept = Rc::clone(&made);
+    let config = AppConfig::new(move || {
+        let (backs, kept) = (Rc::clone(&counted), Rc::clone(&kept));
+        move |cx: &mut BuildCx| {
+            let e = cx.text(String::new, || (TextStyle::new(16.0), INK));
+            let buffer = signal(EditBuffer::new(""));
+            let input =
+                InputConfig::new(InputKind::Text, EnterAction::Done, false, Capitalize::None);
+            let editable = cx.editable(
+                e,
+                buffer,
+                || false,
+                || true,
+                || EditColors::new(INK, INK, INK),
+            );
+            cx.text_input(e, TextInputConfig::new(editable, buffer, move || input));
+            kept.set(Some(Parts {
+                field: e,
+                buffer,
+                config: signal(input),
+                focus: cx.env().focus,
+            }));
+            let backs = Rc::clone(&backs);
+            cx.on_back(e, signal(can_go_back), move |_| {
+                backs.set(backs.get() + 1);
+                true
+            });
+            if claims {
+                cx.on_shortcut(e, Key::Escape, Modifiers::default(), || {});
+            }
+            e
+        }
+    });
+    let (mut host, probe, _) = attached_with(config);
+    draw(&mut host, &probe, 0);
+    let parts = made.get().expect("the root was built");
+    if field {
+        host.core.app.update(|| parts.focus.set(Some(parts.field)));
+    }
+    host.core.frame_due = false;
+    (host, backs)
+}
+
+#[test]
+fn an_escape_that_nobody_takes_goes_back() {
+    let (mut host, backs) = back_host(true, false, false);
+    assert!(host.core.key_or_back(key(Key::Escape)));
+    assert_eq!(backs.get(), 1);
+    assert!(host.core.frame_due);
+}
+
+#[test]
+fn an_escape_is_not_back_when_the_app_or_a_field_has_it() {
+    for (name, claims, field) in [("claimed", true, false), ("in a field", false, true)] {
+        let (mut host, backs) = back_host(true, claims, field);
+        assert_eq!(host.core.typing_field().is_some(), field, "{name}");
+        assert_eq!(host.core.key_or_back(key(Key::Escape)), claims, "{name}");
+        assert_eq!(backs.get(), 0, "{name}");
+    }
+}
+
+#[test]
+fn only_a_plain_first_escape_goes_back() {
+    let held = |modifiers| KeyEvent::new(Key::Escape, modifiers);
+    let none = Modifiers::default();
+    let (mut host, backs) = back_host(true, false, false);
+    for event in [
+        held(Modifiers {
+            shift: true,
+            ..none
+        }),
+        held(Modifiers { ctrl: true, ..none }),
+        held(Modifiers { alt: true, ..none }),
+        held(Modifiers { meta: true, ..none }),
+        key(Key::Escape).with_repeat(true),
+        key(Key::F(5)),
+    ] {
+        assert!(!host.core.key_or_back(event), "{event:?}");
+    }
+    assert_eq!(backs.get(), 0);
+}
+
+#[test]
+fn an_escape_with_nowhere_to_go_is_the_platforms() {
+    let (mut host, backs) = back_host(false, false, false);
+    assert!(!host.core.key_or_back(key(Key::Escape)));
+    assert_eq!(backs.get(), 0);
+    assert!(!host.core.frame_due);
 }

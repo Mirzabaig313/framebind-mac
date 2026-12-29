@@ -1,5 +1,3 @@
-//! The connection's bookkeeping: who ends it, one that takes no further message, and a caught panic.
-
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 
@@ -11,18 +9,16 @@ use super::super::late::LateAnswer;
 use super::super::tests::fixture::{TestBus, bounded};
 use super::ConnectionLife::WhileShown;
 use super::{
-    Arc, Bus, CLOSE_REMOVAL_HOLD_MS, Duration, LateWait, Link, REMOVAL_HOLD_MS, SECOND_REMOVAL_MS,
-    block_on,
+    Arc, Bus, Clock, Duration, LateWait, Link, REMOVAL_HOLD_MS, SECOND_REMOVAL_MS, block_on,
 };
 
 thread_local! {
-    /// Whether the next work on this thread that catches a panic has one.
+    /// Makes the next [`Link::caught`] on this thread panic.
     static PANICS_NEXT: Cell<bool> = const { Cell::new(false) };
-    /// What the payload function got on this thread.
+    /// The payloads that `drop_payload` got on this thread.
     static PAYLOADS: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Where work starts whose panic is caught.
 pub(super) fn enter_caught() {
     if PANICS_NEXT.take() {
         panic!("a test's");
@@ -30,18 +26,12 @@ pub(super) fn enter_caught() {
 }
 
 impl<const SLOTS: usize> Link<SLOTS> {
-    /// Has every removal that was asked for be old enough for the second one.
+    /// Makes every removal so far old enough for the second one.
     pub(in super::super) fn age_removals(&self) {
         let second = Duration::from_millis(SECOND_REMOVAL_MS.into());
         for slot in &mut self.lock().slots {
             slot.asked_at = slot.asked_at.and_then(|at| at.checked_sub(second));
         }
-    }
-
-    /// Has the close be `time` longer ago.
-    fn age_close(&self, time: Duration) {
-        let mut state = self.lock();
-        state.closed_at = state.closed_at.and_then(|at| at.checked_sub(time));
     }
 }
 
@@ -50,7 +40,6 @@ fn keep_payload(payload: Box<dyn Any + Send>) {
     PAYLOADS.with_borrow_mut(|payloads| payloads.push(text));
 }
 
-/// As many as the Live Updates plugin has.
 const SLOTS: usize = 4;
 
 #[test]
@@ -68,7 +57,6 @@ fn a_message_sent_in_part_ends_the_connection() {
     let (connection, _) = bounded(link.connection()).expect("the bus takes it");
     link.begin_post(0);
     bus.freeze();
-    // More than the socket holds.
     let message = method(NOTIFICATION, "AddNotification").build(&"x".repeat(1 << 20));
     let sent = block_on(future::poll_once(
         Answers::of(&connection).send(&link, message),
@@ -130,32 +118,42 @@ fn a_closed_half_waits_for_no_late_answer() {
     assert!(LateWait::begin(&link, 1).is_none());
 }
 
+/// With the numbers, not the names of the constants: a shorter hold loses a notification for good.
 #[test]
 fn a_removal_waits_for_the_posts_age() {
-    let ms = |ms: u32| Duration::from_millis(ms.into());
-    let link = Arc::new(Link::<SLOTS>::new(
-        Bus::Session,
-        REMOVAL_HOLD_MS,
-        WhileShown,
-        None,
-        drop,
-    ));
+    let ms = Duration::from_millis;
+    let clock = Clock::held();
+    let mut link = Link::<SLOTS>::new(Bus::Session, REMOVAL_HOLD_MS, WhileShown, None, drop);
+    link.clock = clock.clone();
     assert_eq!(link.removal_hold(0), Duration::ZERO, "nothing was posted");
     link.begin_post(0);
-    assert_eq!(link.removal_hold(0), ms(REMOVAL_HOLD_MS));
+    clock.pass(ms(700));
+    assert_eq!(link.removal_hold(0), ms(500), "it has no answer");
     link.end_post(0);
-    let left = link.removal_hold(0);
-    assert!(left > ms(CLOSE_REMOVAL_HOLD_MS) && left <= ms(REMOVAL_HOLD_MS));
+    assert_eq!(link.removal_hold(0), ms(500));
+    clock.pass(ms(100));
+    assert_eq!(link.removal_hold(0), ms(400));
     assert_eq!(link.removal_hold(1), Duration::ZERO, "another slot's");
     link.close();
-    let at_close = link.removal_hold(0);
-    assert!(at_close <= ms(CLOSE_REMOVAL_HOLD_MS), "at most 200 ms");
-    assert!(!at_close.is_zero(), "it is not sent at once");
-    // Counted from the close: what the connection took is no longer waited for.
-    link.age_close(ms(150));
-    assert!(link.removal_hold(0) <= ms(CLOSE_REMOVAL_HOLD_MS - 150));
-    link.age_close(ms(50));
+    assert_eq!(link.removal_hold(0), ms(200), "at the close");
+    // Counted from the close, so time spent on the connection is not added.
+    clock.pass(ms(150));
+    assert_eq!(link.removal_hold(0), ms(50));
+    clock.pass(ms(50));
     assert_eq!(link.removal_hold(0), Duration::ZERO);
+}
+
+/// The close adds nothing to a hold that is nearly over.
+#[test]
+fn a_close_makes_no_hold_longer() {
+    let clock = Clock::held();
+    let mut link = Link::<SLOTS>::new(Bus::Session, REMOVAL_HOLD_MS, WhileShown, None, drop);
+    link.clock = clock.clone();
+    link.begin_post(0);
+    link.end_post(0);
+    clock.pass(Duration::from_millis(450));
+    link.close();
+    assert_eq!(link.removal_hold(0), Duration::from_millis(50));
 }
 
 #[test]

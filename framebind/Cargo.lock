@@ -427,7 +427,10 @@ dependencies = [
  "framebind-plugin-file-picker",
  "framebind-plugin-https",
  "framebind-plugin-live-update",
+ "framebind-plugin-notifications",
+ "framebind-plugin-secure-store",
  "framebind-render",
+ "framebind-settings",
  "framebind-test",
  "framebind-text",
  "framebind-widget-pack-example",
@@ -462,6 +465,8 @@ dependencies = [
  "framebind-plugin-file-picker-apple",
  "framebind-plugin-https-apple",
  "framebind-plugin-live-update-apple",
+ "framebind-plugin-notifications-apple",
+ "framebind-plugin-secure-store-apple",
  "framebind-test",
  "framebind-text",
  "framebind-widgets",
@@ -474,12 +479,16 @@ dependencies = [
  "framebind-core",
  "framebind-desktop",
  "framebind-gallery",
+ "framebind-host",
+ "framebind-image-decoder",
  "framebind-look-glass",
  "framebind-plugin-connectivity-desktop",
  "framebind-plugin-demo-desktop",
  "framebind-plugin-file-picker-desktop",
  "framebind-plugin-https-desktop",
  "framebind-plugin-live-update-desktop",
+ "framebind-plugin-notifications-desktop",
+ "framebind-plugin-secure-store-desktop",
  "framebind-test",
  "framebind-widgets",
 ]
@@ -557,6 +566,55 @@ version = "0.1.0"
 dependencies = [
  "framebind-core",
  "framebind-test",
+]
+
+[[package]]
+name = "framebind-notes-example"
+version = "0.1.0"
+dependencies = [
+ "framebind-core",
+ "framebind-look-glass",
+ "framebind-plugin-secure-store",
+ "framebind-settings",
+ "framebind-test",
+ "framebind-widgets",
+]
+
+[[package]]
+name = "framebind-notes-example-android"
+version = "0.1.0"
+dependencies = [
+ "framebind-android",
+ "framebind-notes-example",
+]
+
+[[package]]
+name = "framebind-notes-example-apple"
+version = "0.1.0"
+dependencies = [
+ "framebind-apple",
+ "framebind-notes-example",
+ "framebind-plugin-secure-store-apple",
+]
+
+[[package]]
+name = "framebind-notes-example-desktop"
+version = "0.1.0"
+dependencies = [
+ "framebind-desktop",
+ "framebind-notes-example",
+ "framebind-plugin-secure-store-desktop",
+]
+
+[[package]]
+name = "framebind-notice-center"
+version = "0.1.0"
+dependencies = [
+ "block2",
+ "framebind-test",
+ "framebind-text",
+ "objc2",
+ "objc2-foundation",
 ]
 
 [[package]]
@@ -716,6 +774,7 @@ version = "0.1.0"
 dependencies = [
  "block2",
  "framebind-core",
+ "framebind-notice-center",
  "framebind-plugin-live-update",
  "framebind-test",
  "framebind-text",
@@ -745,6 +804,21 @@ dependencies = [
  "framebind-core",
  "framebind-test",
  "framebind-text",
+]
+
+[[package]]
+name = "framebind-plugin-notifications-apple"
+version = "0.1.0"
+dependencies = [
+ "block2",
+ "framebind-core",
+ "framebind-notice-center",
+ "framebind-plugin-live-update",
+ "framebind-plugin-live-update-apple",
+ "framebind-plugin-notifications",
+ "framebind-test",
+ "objc2",
+ "objc2-foundation",
 ]
 
 [[package]]

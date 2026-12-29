@@ -1,14 +1,13 @@
-//! The widgets read the installed look's levels (radius, line, shadow), its tonal fill, its field
-//! border, its sheet material and its separator width. The tests install a made-up look whose
-//! every token is distinct, so a widget that keeps a constant draws a value no test expects, and
-//! check what reaches the drawn scene: quads (fill, radii, border) and shadow instances.
+//! The widgets read the installed look's levels, tonal fill, field border, sheet material and
+//! separator width. The test look's tokens are all distinct, so a widget that keeps a constant
+//! draws a value no test expects.
 
 use std::cell::Cell;
 use std::rc::Rc;
 
 use framebind_core::testing;
 use framebind_core::{
-    App, EditBuffer, Key, KeyEvent, PointerEvent, PointerPhase, Rgba, ShadowStyle, signal,
+    Align, App, EditBuffer, Key, KeyEvent, PointerEvent, PointerPhase, Rgba, ShadowStyle, signal,
 };
 use framebind_render::testing::InstanceData;
 
@@ -18,8 +17,8 @@ use super::{MS, NONE, app_at, button_node, premul};
 use crate::controls::TOUCH_CONTROLS;
 use crate::{
     ButtonVariant, ColorRole, Level, Levels, Look, LookInput, Material, Materials, Radius, SOFT,
-    SPACE, SwipeEdge, Theme, button, card, column, default_theme, divider, set_look, show_snackbar,
-    swipe_row, text, text_field,
+    SPACE, SwipeEdge, Theme, button, card, column, default_theme, divider, icon_button, icons,
+    set_look, show_snackbar, swipe_row, text, text_field,
 };
 
 const HOVER: Rgba = Rgba(10, 20, 30, 255);
@@ -38,7 +37,7 @@ const RAISED_SHADOW: ShadowStyle = ShadowStyle::new(4.0, 9.0, Rgba(4, 5, 6, 201)
 const SNACKBAR_SHADOW: ShadowStyle = ShadowStyle::new(5.0, 10.0, Rgba(7, 8, 9, 202));
 pub(super) const OVERLAY_SHADOW: ShadowStyle = ShadowStyle::new(6.0, 11.0, Rgba(11, 12, 13, 203));
 
-/// A look in which no two new tokens are equal and none equals the default look's.
+/// A look in which no two of these tokens are equal and none equals the default look's.
 fn probe_theme(input: LookInput) -> Theme {
     let base = default_theme(input.dark);
     let colors = base
@@ -90,7 +89,6 @@ fn probe_theme(input: LookInput) -> Theme {
 
 pub(super) const PROBE: Look = Look::new(probe_theme);
 
-/// Installs `look` in `app` and draws a frame of everything, whatever changed.
 fn draw_with(app: &mut App, look: Look) -> InstanceData {
     app.update(move || set_look(look));
     draw(app)
@@ -102,7 +100,7 @@ fn draw(app: &mut App) -> InstanceData {
     testing::instances(&frame.scene)
 }
 
-/// The quad with corner radius `radius` px on every corner, which must be the only one.
+/// The one quad with corner radius `radius` px on every corner.
 fn quad_with_radius(
     i: &InstanceData,
     radius: f32,
@@ -113,8 +111,7 @@ fn quad_with_radius(
     *found[0]
 }
 
-/// Asserts that the shadow instances hold exactly one shadow, of `style` and corner `radius`,
-/// `dy` below `quad`.
+/// Asserts that there is exactly one shadow, of `style` and corner `radius`, `dy` below `quad`.
 fn assert_one_shadow(
     i: &InstanceData,
     quad: &framebind_render::instances::QuadInstance,
@@ -208,6 +205,29 @@ fn the_dialog_draws_the_overlay_level_and_the_sheet_material() {
     assert_one_shadow(&i, &q, OVERLAY_SHADOW, 11.0, "dialog");
 }
 
+/// A tonal fill can have the colour of the page, so the border is what shows the button.
+#[test]
+fn an_icon_button_has_the_fill_and_the_border_of_its_variant() {
+    let quad_of = |variant: ButtonVariant| {
+        let mut app = app_at(400, 1.0, move || {
+            column((icon_button(icons::PLUS, "Add")
+                .variant(variant)
+                .on_tap(|| {}),))
+            .align(Align::Start)
+        });
+        let i = draw_with(&mut app, PROBE);
+        i.quads.iter().find(|q| q.bounds[2] > 0.0).copied()
+    };
+    let colors = default_theme(false).colors;
+    let tonal = quad_of(ButtonVariant::Tonal).expect("a tonal button has a ground");
+    assert_eq!(tonal.fill, premul(PRESSED));
+    assert_eq!((tonal.border, tonal.border_width), (premul(OUTLINE), 1.25));
+    let danger = quad_of(ButtonVariant::Danger).expect("a danger button has a ground");
+    assert_eq!(danger.border, premul(colors.danger_pressed));
+    let filled = quad_of(ButtonVariant::Filled).expect("a filled button has a ground");
+    assert_eq!(filled.border_width, 0.0);
+}
+
 #[test]
 fn a_tonal_button_draws_the_tonal_fill_and_the_control_border() {
     let taps = Rc::new(Cell::new(0));
@@ -244,7 +264,6 @@ fn a_tonal_button_draws_the_tonal_fill_and_the_control_border() {
         i.quads.iter().filter(|q| q.border_width > 0.0).count() == 1,
         "only the tonal button has a border"
     );
-    // Pressed, the tonal button draws `Outline`, as in every look.
     let at = tonal[0].bounds;
     app.pointer(PointerEvent::touch(
         PointerPhase::Down,
@@ -275,8 +294,8 @@ fn a_field_draws_the_field_border_and_the_medium_radius() {
 fn a_divider_draws_the_separator_role_at_the_separator_width() {
     let mut app = app_at(400, 1.0, || column((divider(),)));
     let i = draw_with(&mut app, PROBE);
-    // Not `==`: in a release build `premul(SEPARATOR)` is folded at compile time, and the
-    // `powf` of the folded value and of the painter's run-time one differ in the last bit.
+    // Not `==`: in a release build `premul(SEPARATOR)` is folded at compile time, and its `powf`
+    // differs from the run-time one in the last bit.
     let want = premul(SEPARATOR);
     let line = i
         .quads
@@ -340,8 +359,6 @@ fn a_theme_from_new_has_the_light_levels() {
     assert_eq!(t.levels, Levels::standard(false));
 }
 
-// ---- the Soft look, light and dark, through the same widgets ----
-
 const ZINC_200: Rgba = Rgba(228, 228, 231, 255);
 const ZINC_300: Rgba = Rgba(212, 212, 216, 255);
 const ZINC_500: Rgba = Rgba(113, 113, 122, 255);
@@ -350,8 +367,7 @@ const ZINC_800: Rgba = Rgba(39, 39, 42, 255);
 const ZINC_900: Rgba = Rgba(24, 24, 27, 255);
 const WHITE: Rgba = Rgba(255, 255, 255, 255);
 
-/// What Soft draws for a menu, a snackbar and a dialog in one theme: the sheet
-/// fill, the line colour and the two shadows.
+/// What Soft draws for a menu, a snackbar and a dialog in one theme.
 struct SoftTheme {
     dark: bool,
     sheet: Rgba,

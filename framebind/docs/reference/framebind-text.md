@@ -571,7 +571,7 @@ pub fn reupload_all(&mut self);
 | `color_atlas` | The colour atlas, once a colour glyph has been drawn; `None` before. |
 | `atlas_generation` | Changes whenever either atlas moves or drops entries. Compare before and after building a scene. |
 | `take_uploads` | The queued uploads of both atlases as `framebind_render::backend::TextureUpload`s, each marked with its texture (`Atlas::Grey` or `Atlas::Color`). |
-| `reupload_all` | Queues both atlases again in full. Call whenever the GPU textures are recreated. Also gives glyphs that did not fit a fresh try. |
+| `reupload_all` | Queues every glyph of both atlases again. Call whenever the GPU textures are recreated. Also gives glyphs that did not fit a fresh try. |
 
 ### `TextPainter` caches, secrets and fonts
 
@@ -626,7 +626,7 @@ A square atlas: a shelf packer with least-recently-used eviction, a CPU copy of 
 | `begin_frame` | Advances the LRU clock. `TextPainter::begin_frame` calls it, so call that once per frame before drawing, not this. |
 | `take_uploads` | Takes the queued uploads. The caller owns their bytes from then on. |
 
-A new atlas queues a `Resize` first, which is how the backend learns its size. `TextPainter::reupload_all` discards (and wipes) the queued uploads and queues the whole atlas again (`Resize` plus one full `Region`). `TextPainter::clear_glyphs` forgets every entry, wipes the CPU pixels and the queued regions, queues an `AtlasUpload::Clear` (preceded by a `Resize` when needed), goes back to the initial size and changes the generation.
+A new atlas queues a `Resize` first, which is how the backend learns its size. `TextPainter::reupload_all` discards (and wipes) the queued uploads and queues every glyph again: a `Resize`, and one `Region` as wide as the atlas with the rows that hold glyphs, or none when the atlas is empty. `TextPainter::clear_glyphs` forgets every entry, wipes the CPU pixels and the queued regions, queues an `AtlasUpload::Clear` (preceded by a `Resize` when needed), goes back to the initial size and changes the generation.
 
 How room is found: pack; else evict entries not used in the last two frames and repack the rest (generation changes, one full region is queued); else double the side up to `max` (the queued regions go, and one `Resize` and one region with the atlas as it was take their place: the new texture starts as zeros); else, at `max`, repack what is there, with a cell kept for each of the bitmaps that found no room (64 at most), when that makes room. Under a painter with a budget for new glyphs an atlas at `max` evicts and repacks only at the start of the next frame, before anything is drawn. When the queued regions add up to more than two copies of the atlas, they collapse into one full region, so the queue stays under three atlas copies.
 
@@ -648,7 +648,7 @@ Its `Debug` prints sizes only: a region's width, height and byte length, never i
 
 | Variant | Meaning |
 | --- | --- |
-| `Resize(side)` | The atlas is now `side` × `side`. The texture starts as zeros. After a grow a `Region` with the atlas as it was follows; after a collapsed queue or a new texture, a full `Region`; after a clear, a `Clear`. |
+| `Resize(side)` | The atlas is now `side` × `side`. The texture starts as zeros. After a grow a `Region` with the atlas as it was follows; after a collapsed queue, a full `Region`; after `TextPainter::reupload_all`, one with the rows that hold glyphs, if there are any; after a clear, a `Clear`. |
 | `Region { x, y, w, h, data }` | Replace this rectangle with `data` (`w × h × bytes_per_pixel` bytes). |
 | `Clear` | Every pixel is now zero; sent instead of a full region of zeros. |
 

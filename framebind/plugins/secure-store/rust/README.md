@@ -11,8 +11,7 @@ store. This crate is the Rust half of the plugin; a platform half answers on the
 | iPhone | the Keychain | no |
 | Mac, signed with a provisioning profile | the data protection keychain | no |
 | Mac, signed ad hoc | none: every call is `NotSigned` | |
-| Windows, basic | a file of the app, encrypted by Windows for the signed-in user (DPAPI) | **yes, silently** |
-| Windows, basic plus the security chip | the same, and under a key in the PC's chip (TPM) | **yes, silently.** The chip stops a copy of the disk, not a program |
+| Windows | a file of the app, encrypted by Windows for the signed-in user (DPAPI) | **yes, silently** |
 | Linux | the user's keyring (GNOME Keyring, KWallet and others) | **yes, silently, while the keyring is unlocked** |
 
 So an app names the strength it accepts, and there is no store without a named one:
@@ -38,6 +37,15 @@ store.put("refresh-token", &bytes, &cancel)?;
 let token = store.get("refresh-token", &cancel)?;
 ```
 
+Three rules for an app:
+
+- **`None` while the app has data that needs the secret** is a lost secret, not a first start: the
+  app asks the user to sign in or for the password, and makes no new key for the old data.
+- **It does not overwrite then,** and not after `KeyLost` or `Corrupt` either, when the secret has
+  no other copy: a restored password or profile can make it readable again.
+- **On Windows and Linux what `get` returns is input from outside:** another program of the user can
+  put a value there. The app checks its form, and a key against the account before it encrypts.
+
 A call waits at most 10 seconds and asks the user nothing. `unlock` alone may show the system's
 window, and waits for the user. The crate's docs say what an app does with each error, how a vault
 checks a key that it read on Windows or Linux before it encrypts with it, and what a vault does not
@@ -45,6 +53,14 @@ keep there.
 
 On Android, code that runs as the app, and root, can read the secrets while the phone is locked,
 once the user has unlocked it after its last start. Before that every call is `Locked`.
+
+`SecureStoreError::may_have_stored` says whether a `put` that failed may have written the secret all
+the same.
+
+## In an app's tests
+
+`testing::MemoryStore` keeps secrets in memory and wipes them as they drop. It exists only in builds
+with debug assertions, so a release build cannot name it.
 
 ## Memory and logs
 

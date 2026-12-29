@@ -1,6 +1,3 @@
-//! `add` through the fake system, on an app made of the template's own files: both forms, the
-//! check-then-write order, and each refusal leaving every file as it was.
-
 mod descriptor;
 mod halves;
 mod markers;
@@ -17,19 +14,19 @@ use crate::project::properties;
 use crate::system::fake::{FakeSystem, RunMode};
 use crate::system::{Captured, Os, System};
 
+const LOCATE: [&str; 4] = ["locate-project", "--workspace", "--message-format", "plain"];
 const PKGID: [&str; 4] = ["pkgid", "--locked", "--offline", "framebind-android"];
 const CLASS: &str = "org.example.starrating.StarRatingPlugin";
 const DESCRIPTOR: &str = "plugin.crate = star-rating\nplugin.rust = rust\n\
                           plugin.android = android\nplugin.class = org.example.starrating.StarRatingPlugin\n";
 
-/// A template file as `framebind create hello --name hello` fills it for every platform.
 fn template(text: &str) -> String {
     let values = Values::new("hello", "com.example.hello", "hello");
     fill("the add test's template", text, &values).expect("the template fills")
 }
 
-/// An app at `/work/hello`, the current folder, written from the template's own files, with
-/// its lock, its fetched crates and cargo; a plugin package at `/work/plugins/star-rating`.
+/// The app `/work/hello`, made from the template's files, and a plugin in
+/// `/work/plugins/star-rating`.
 struct Project {
     fake: FakeSystem,
     app: PathBuf,
@@ -121,7 +118,6 @@ impl Project {
         String::from_utf8(bytes).expect("UTF-8")
     }
 
-    /// Every file's bytes, to compare before and after a refused run.
     fn files(&self) -> BTreeMap<PathBuf, Vec<u8>> {
         self.fake
             .file_paths()
@@ -149,7 +145,7 @@ impl Project {
         Ok(printed)
     }
 
-    /// Each run as its folder and its arguments.
+    /// The folder and the arguments of each run.
     fn runs(&self) -> Vec<(String, Vec<String>)> {
         self.fake
             .invocations()
@@ -165,7 +161,7 @@ impl Project {
             .collect()
     }
 
-    /// Adds plugin entries for `crates`, as earlier runs of `add` would have.
+    /// The entries earlier runs of `add` would have written.
     fn with_plugins(&mut self, crates: &[(&str, &str)]) {
         let mut manifest = self.text("framebind-app.properties");
         for (name, class) in crates {
@@ -331,6 +327,11 @@ fn a_rust_package_is_added_in_views_crate() {
     let cargo = project.cargo.clone();
     project
         .fake
+        .answer(
+            &cargo,
+            &LOCATE,
+            Captured::exited(0, "/work/hello/Cargo.toml\n", ""),
+        )
         .answer(&cargo, &["generate-lockfile"], ok())
         .answer(&cargo, &["add", "serde", "--features", "derive"], ok());
     let printed = project
@@ -350,6 +351,7 @@ fn a_rust_package_is_added_in_views_crate() {
     assert_eq!(
         project.runs(),
         [
+            ("/work/hello".to_owned(), LOCATE.map(str::to_owned).to_vec()),
             (
                 "/work/hello".to_owned(),
                 vec!["generate-lockfile".to_owned()]
@@ -402,8 +404,6 @@ fn a_failed_write_keeps_that_files_bytes() {
     assert_eq!(project.fake.read(&manifest).expect("read"), before);
 }
 
-/// A run stopped at its last write leaves the Gradle and Kotlin files written; a second run on
-/// those files adds no line twice and ends where one clean run ends.
 #[test]
 fn a_repeated_run_finishes_a_stopped_add() {
     let mut stopped = Project::new();
@@ -443,7 +443,6 @@ fn a_manifest_without_a_final_newline_gets_one() {
     );
 }
 
-/// Each refusal before any tool runs: exit 2, no tool run and every file as it was.
 fn assert_refused_before_tools(project: &Project, message: &str) {
     let before = project.files();
     assert_refused(project.add_plugin(), Outcome::Setup, message);
@@ -493,7 +492,7 @@ fn a_bad_entry_in_the_manifest_is_refused() {
     project.with_plugins(&[("alpha", "org.example.Outer$Inner")]);
     assert_refused_before_tools(
         &project,
-        "line 23 of framebind-app.properties is a plugin class entry framebind add cannot \
+        "line 21 of framebind-app.properties is a plugin class entry framebind add cannot \
          write into FramebindPlugins.kt (a Cargo package name between plugin. and .class, and \
          a top-level class name)",
     );
@@ -673,13 +672,12 @@ fn an_underscore_only_manifest_class_is_refused() {
     project.with_plugins(&[("alpha", "org._.AlphaPlugin")]);
     assert_refused_before_tools(
         &project,
-        "line 23 of framebind-app.properties is a plugin class entry framebind add cannot \
+        "line 21 of framebind-app.properties is a plugin class entry framebind add cannot \
          write into FramebindPlugins.kt (a Cargo package name between plugin. and .class, and \
          a top-level class name)",
     );
 }
 
-/// Two drives have no shared start, so the path stays as it is given.
 #[cfg(windows)]
 #[test]
 fn a_path_to_another_drive_stays_whole() {

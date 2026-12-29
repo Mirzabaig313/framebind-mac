@@ -1,5 +1,3 @@
-//! What the keeper says of a name, by the state of the keyring.
-
 use framebind_plugin_secure_store::MAX_SECRETS;
 use framebind_plugin_secure_store::platform::{ErrorCode, Kept, SecretKeeper};
 
@@ -168,7 +166,6 @@ fn an_item_outside_the_default_collection_is_used() {
     ring.plant(1, APP, "token", b"old");
     let (_bus, keyring, keeper) = served(ring);
     assert_eq!(get(&keeper, "token"), found(b"old"));
-    // Also while the default one is locked.
     keyring.with(|ring| ring.collections[0].is_locked = true);
     assert_eq!(put(&keeper, "token", b"new"), Ok(()));
     let secrets = keyring.with(|ring| ring.secrets());
@@ -243,6 +240,32 @@ fn a_lock_behind_the_first_look_is_seen() {
 
 #[test]
 #[ignore = "needs dbus-daemon: run with --include-ignored on Linux"]
+fn an_empty_item_beside_a_locked_database_is_locked() {
+    let mut ring = Ring::keepassxc();
+    ring.add_collection("second", true);
+    ring.plant(1, APP, "token", b"kept");
+    let (_bus, keyring, keeper) = served(ring);
+    assert_eq!(get(&keeper, "token"), Err(LOCKED));
+    // KeePassXC takes no reference, and leaves an item without a secret in the open database.
+    let refused = put(&keeper, "token", b"{REF:P@I:46C9}");
+    assert_eq!(refused, Err(ErrorCode::Refused));
+    assert_eq!(get(&keeper, "token"), Err(LOCKED), "never none");
+    let second = keyring.with(|ring| {
+        ring.default = None;
+        ring.collections.remove(1)
+    });
+    assert_eq!(get(&keeper, "token"), Err(LOCKED), "never none");
+    keyring.with(|ring| {
+        ring.default = Some(ring.collections[0].path.clone());
+        ring.clock += 1;
+        ring.collections.push(second);
+        ring.lock_all(false);
+    });
+    assert_eq!(get(&keeper, "token"), found(b"kept"));
+}
+
+#[test]
+#[ignore = "needs dbus-daemon: run with --include-ignored on Linux"]
 fn no_default_collection_hides_what_was_there() {
     // GNOME Keyring does not show a file that it cannot read, and still has `session`.
     let mut ring = Ring::gnome();
@@ -253,7 +276,6 @@ fn no_default_collection_hides_what_was_there() {
     assert_eq!(keeper.delete("token"), Err(LOCKED));
     assert_eq!(keeper.clear(), Err(LOCKED));
     assert_eq!(keeper.look("token"), Err(LOCKED));
-    // An item in another collection is still found.
     keyring.with(|ring| {
         ring.add_collection("second", false);
         ring.plant(0, APP, "token", b"kept");

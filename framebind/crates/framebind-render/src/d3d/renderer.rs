@@ -1,14 +1,13 @@
-//! The core of a Direct3D 11 renderer: the device, the pipelines, the ring, the atlases, the pictures,
-//! the loop, the warnings and the timing, drawing into the target an [`Output`] gives it. `D3dBackend`
-//! is a renderer over the window's swap chain; the off-screen renderer of the tests is one over an
-//! [`Offscreen`](super::output::Offscreen) target.
+//! The core of a Direct3D 11 renderer, which draws into the target an [`Output`] gives it: a
+//! window's swap chain or an [`Offscreen`](super::output::Offscreen) texture.
 
 use std::time::Instant;
 
-use windows::Win32::Graphics::Direct3D11::ID3D11Query;
+use windows::Win32::Graphics::Direct3D11::{ID3D11DepthStencilView, ID3D11Query};
 
 use super::atlas::Atlases;
 use super::backend::D3dDevice;
+use super::depth::{Depth, clear as clear_depth};
 use super::device::Gpu;
 use super::flow::{D3dLoop, D3dOps};
 use super::frame::{EncodeFrame, begin_pass, encode_draws};
@@ -18,18 +17,26 @@ use super::pictures::Pictures;
 use super::pipelines::Pipelines;
 use super::report::Timing;
 use super::ring::InstanceRing;
-use super::{WAIT_TIMED_OUT, device_error};
+use super::{
+    D3dStages, WAIT_TIMED_OUT, asks_for_a_stage_d3d_lacks, device_error, stages_of, started_stages,
+};
 use crate::backend::{
     FrameStats, RenderError, SlotSet, TextureUpload, WARN_RING_OVERFLOW, Warning,
 };
 use crate::color::Rgba;
 use crate::cost::ClipRouting;
-use crate::draw_plan::GlassForm;
+use crate::draw_plan::{FrameLayout, GlassForm, PackingAsk, choose_packing};
 use crate::geometry::Size;
+use crate::lines::LineRoutes;
+use crate::pack::opaque::{
+    FrameOrdering, Run, WARN_DEPTH_SEQUENCE_FULL, WARN_OPAQUE_SPLIT_SKIPPED, frame_ordering,
+};
+use crate::pack::{Packed, kept_line_count};
+use crate::renderer_config::RendererConfig;
 use crate::report::FrameReport;
-use crate::scene::{Batch, Scene};
+use crate::scene::{Batch, Kind, Scene, kind_index};
 use crate::testing::reference::Image;
-use crate::warnings::WarningLog;
+use crate::warnings::{WARN_DEPTH_UNAVAILABLE, WARN_STAGE_NEEDS, WarningLog};
 
 /// Everything a renderer draws with but its loop.
 pub(crate) struct Parts<O: Output> {
@@ -41,29 +48,39 @@ pub(crate) struct Parts<O: Output> {
     batches: Vec<Batch>,
     pub(crate) warnings: WarningLog,
     pub(crate) timing: Timing,
-    /// The event query a wait for the GPU ends.
+    /// The event query of [`Renderer::wait_idle`].
     idle: ID3D11Query,
     pub(crate) output: O,
+    /// The stages whose pipelines were made.
+    pub(crate) stages: D3dStages,
+    depth: Depth,
+    /// The runs of the last split frame.
+    runs: Vec<Run>,
+    /// The routes of the last frame's lines, for the clamped set.
+    routes: LineRoutes,
+    /// How the last frame was laid out.
+    pub(crate) layout: FrameLayout,
 }
 
-/// A renderer: its loop and its parts.
 pub(crate) struct Renderer<O: Output> {
     pub(crate) flow: D3dLoop,
     pub(crate) parts: Parts<O>,
 }
 
 impl<O: Output> Renderer<O> {
-    /// A renderer on `gpu`, its pipelines, ring, timing and event query made first, then its output
-    /// with `make_output`: a build with no bytecode fails before the output takes the window.
-    ///
-    /// # Errors
-    /// `Unsupported(NO_BYTECODE)` without bytecode; `Device` when Direct3D refuses an object;
-    /// `make_output`'s error.
+    /// Makes the output last, so that a build with no bytecode fails before it takes the window.
+    /// A stage whose pipelines the device refuses stays off, with a warning, as on Vulkan.
     pub(crate) fn new(
         gpu: Gpu,
+        config: &RendererConfig,
         make_output: impl FnOnce(&Gpu) -> Result<O, RenderError>,
     ) -> Result<Renderer<O>, RenderError> {
-        let pipelines = Pipelines::new(&gpu)?;
+        let mut pipelines = Pipelines::new(&gpu)?;
+        let mut warnings = WarningLog::default();
+        if asks_for_a_stage_d3d_lacks(config) {
+            warnings.note(WARN_STAGE_NEEDS);
+        }
+        let stages = start_stages(&gpu, &mut pipelines, stages_of(config), &mut warnings);
         let ring = InstanceRing::new(&gpu)?;
         let timing = Timing::new(&gpu)?;
         let idle = event_query(&gpu)?;
@@ -77,16 +94,21 @@ impl<O: Output> Renderer<O> {
                 atlases: Atlases::default(),
                 pictures: Pictures::new(),
                 batches: Vec::new(),
-                warnings: WarningLog::default(),
+                warnings,
                 timing,
                 idle,
                 output,
+                stages,
+                depth: Depth::default(),
+                runs: Vec::new(),
+                routes: LineRoutes::new(),
+                layout: FrameLayout::Plain,
             },
         })
     }
 
-    /// Draws `scene` over `clear`. A frame whose wait is late is skipped with `AcquireTimeout` and
-    /// keeps its uploads for the next frame.
+    /// A frame whose wait is late is skipped with `AcquireTimeout`, and its uploads wait for the
+    /// next one.
     pub(crate) fn draw(
         &mut self,
         scene: &Scene,
@@ -104,7 +126,7 @@ impl<O: Output> Renderer<O> {
         self.flow.draw(&mut ops, Vec::new())
     }
 
-    /// Draws the kept `scene` again, with no uploads, when the frame on screen is stale.
+    /// Draws `scene` again when the frame on screen is stale.
     pub(crate) fn redraw(&mut self, scene: &Scene, clear: Rgba) -> Result<FrameStats, RenderError> {
         self.parts.warnings.next_frame();
         let mut ops = FrameOps {
@@ -115,9 +137,8 @@ impl<O: Output> Renderer<O> {
         self.flow.redraw(&mut ops, true)
     }
 
-    /// Queues `uploads` after the ones no frame has applied: the picture plan checks the picture
-    /// steps (noting each refused step's warning), then the atlases' steps are trimmed. Whether any
-    /// upload waits now.
+    /// Queues `uploads` after the ones that wait. The picture plan refuses invalid steps with a
+    /// warning. Returns whether any upload waits.
     pub(crate) fn queue_uploads(&mut self, uploads: Vec<TextureUpload>) -> bool {
         let max_side = self.parts.gpu.max_side();
         let warnings = &mut self.parts.warnings;
@@ -129,8 +150,8 @@ impl<O: Output> Renderer<O> {
         !pending.is_empty()
     }
 
-    /// Submits the queued work and waits until the GPU has run it, at most `LATENCY_WAIT_MS`: past
-    /// it `Device(WAIT_TIMED_OUT)`.
+    /// Submits the queued work and waits until the GPU has run it. `Device(WAIT_TIMED_OUT)` when it
+    /// does not finish in time.
     pub(crate) fn wait_idle(&self) -> Result<(), RenderError> {
         let gpu = &self.parts.gpu;
         end_query(gpu, &self.parts.idle);
@@ -141,87 +162,105 @@ impl<O: Output> Renderer<O> {
         }
     }
 
-    /// The purge's picture step: clears and lets go of the textures whose release is still queued.
+    /// Clears and frees the pictures whose release no frame drew.
     pub(crate) fn release_queued_pictures(&mut self) {
         let pending = self.flow.pending_mut();
         self.parts.pictures.release_queued(&self.parts.gpu, pending);
     }
 
-    /// Zeroes the ring, once the GPU has run every queued draw ([`Renderer::wait_idle`]).
+    /// Zeroes the ring. Call it only after [`Renderer::wait_idle`].
     pub(crate) fn wipe_ring(&mut self) -> Result<(), RenderError> {
         self.parts.ring.wipe(&self.parts.gpu)
     }
 
-    /// The warnings due since the last call.
     pub(crate) fn take_warnings(&mut self) -> Vec<Warning> {
         self.parts.warnings.take()
     }
 
-    /// The picture slots marked failed since the last call.
+    /// The picture slots that failed since the last call.
     pub(crate) fn take_failed_pictures(&mut self) -> SlotSet {
         self.parts.pictures.record().take_failed()
     }
 
-    /// The renderer's part of a [`FrameReport`], or `None` when the app did not ask for one. `kept`
-    /// is the last scene handed over, costed on the output's size with every fragment tested against
-    /// its clip and glass as its fallback quads, as this backend draws it. `render_ns` is the last
-    /// presented frame's CPU time to encode and present, and `gpu_ns` the GPU time of a frame two or
-    /// more before the latest, `None` before one was read. `ui_ns` is 0: the host sets it.
+    /// `None` when the app asked for no report. `kept` is the last scene handed over. The GPU time
+    /// is that of a frame three or more before the latest. The host sets `ui_ns`.
+    /// As Vulkan's, the cost leaves the opaque path out: pricing it compares every primitive with
+    /// the quads after it, too slow for the frames a report measures.
     pub(crate) fn frame_report(&self, kept: Option<&Scene>) -> Option<FrameReport> {
-        let timing = &self.parts.timing;
+        let parts = &self.parts;
+        let timing = &parts.timing;
+        // Keeps the ring unread when no report is made.
+        let routing = match kept.filter(|_| parts.stages.clamped && timing.is_on()) {
+            Some(scene) => ClipRouting::Clamped {
+                kept_lines: kept_line_count(parts.ring.layout(), scene),
+            },
+            None => ClipRouting::FragmentTest,
+        };
         FrameReport::of_kept_frame(
             timing.is_on(),
             timing.render_ns(),
             timing.gpu_ns(),
             kept,
             None,
-            self.parts.output.size(),
-            (ClipRouting::FragmentTest, GlassForm::Fallback),
+            parts.output.size(),
+            (routing, GlassForm::Fallback),
         )
     }
 }
 
-/// An off-screen renderer of `surface` on `device`, for the tests and the public test handle. A side
-/// of 0 or past the device's largest texture is `Device(E_INVALIDARG)`.
+/// Makes the pipelines of the stages `wanted` asks for. A group the device refuses stays off with
+/// a warning, and so does the opaque path without the clamped set it draws its strips with.
+fn start_stages(
+    gpu: &Gpu,
+    pipelines: &mut Pipelines,
+    wanted: D3dStages,
+    warnings: &mut WarningLog,
+) -> D3dStages {
+    started_stages(
+        wanted,
+        |group| pipelines.add_group(gpu, group).is_ok(),
+        |warning| warnings.note(warning),
+    )
+}
+
+/// A side of 0 or past the device's largest texture is `Device(E_INVALIDARG)`.
 pub(crate) fn open_offscreen(
     surface: Size,
     device: D3dDevice,
+    config: &RendererConfig,
 ) -> Result<Renderer<Offscreen>, RenderError> {
     let gpu = Gpu::open(device)?;
     let usable = |side: u32| (1..=gpu.max_side()).contains(&side);
     if !usable(surface.w) || !usable(surface.h) {
         return Err(device_error(windows::Win32::Foundation::E_INVALIDARG.0));
     }
-    let mut renderer = Renderer::new(gpu, |gpu| Offscreen::new(gpu, surface))?;
+    let mut renderer = Renderer::new(gpu, config, |gpu| Offscreen::new(gpu, surface))?;
     renderer.flow.set_size(surface);
     Ok(renderer)
 }
 
 impl Renderer<Offscreen> {
-    /// The last presented frame's pixels ([`Offscreen::read`]).
     pub(crate) fn read_image(&mut self) -> Result<Image, RenderError> {
         self.parts.output.read(&self.parts.gpu)
     }
 }
 
 impl<O: Output> Drop for Renderer<O> {
-    /// Clears every texture that holds glyphs, pictures or drawn pixels, waits for the GPU and zeroes
-    /// the ring, then unbinds everything and submits: Direct3D frees each resource only after the work
-    /// queued before its release, the clears among them.
+    /// Direct3D frees each resource only after the work queued before its release, the clears among
+    /// them.
     fn drop(&mut self) {
         let gpu = &self.parts.gpu;
         self.parts.atlases.clear_and_release(gpu);
         self.parts.pictures.clear_and_release(gpu);
+        self.parts.depth.clear_and_release(gpu);
         if let Some(target) = self.parts.output.target() {
             clear_view(gpu, target);
         }
-        // The clears above are queued before the wait. A GPU that does not finish in time may still
-        // read the ring, so it goes as it is then, and so it does with a removed device.
+        // A GPU that does not finish in time may still read the ring, so it is not wiped then.
         if self.wait_idle().is_ok() {
             let _ = self.parts.ring.wipe(gpu);
         }
-        // SAFETY: the context the renderer alone uses, which drops after this; the flush submits the
-        // clears.
+        // SAFETY: only the renderer uses the context, which drops after this.
         unsafe {
             gpu.context.ClearState();
             gpu.context.Flush();
@@ -229,7 +268,6 @@ impl<O: Output> Drop for Renderer<O> {
     }
 }
 
-/// One frame of a renderer: its parts, and what it draws.
 struct FrameOps<'a, O: Output> {
     parts: &'a mut Parts<O>,
     scene: &'a Scene,
@@ -238,8 +276,8 @@ struct FrameOps<'a, O: Output> {
 
 impl<O: Output> D3dOps for FrameOps<'_, O> {
     fn wait_frame(&mut self, half: usize) -> Result<bool, RenderError> {
-        // The ring first: a wait for the output that is met and not followed by a present would leave
-        // the next one waiting for a signal that never comes.
+        // The ring first: a wait for the output that succeeds uses up its signal, and without a
+        // present after it the next wait would never end.
         if !self.parts.ring.wait(&self.parts.gpu, half)? {
             return Ok(false);
         }
@@ -254,21 +292,24 @@ impl<O: Output> D3dOps for FrameOps<'_, O> {
         let start = Instant::now();
         self.apply_uploads(uploads)?;
         let parts = &mut *self.parts;
-        let packed = parts.ring.pack(&parts.gpu, half, self.scene)?;
-        if packed.dropped {
-            parts.warnings.note(WARN_RING_OVERFLOW);
-        }
-        self.scene.batches_into(&mut parts.batches);
         let target = parts
             .output
             .target()
             .cloned()
             .ok_or(RenderError::Unsupported("d3d target"))?;
+        let depth = self.depth_view();
+        let packed = self.pack(half, depth.is_some())?;
+        let parts = &mut *self.parts;
+        self.scene.batches_into(&mut parts.batches);
         parts.timing.begin_frame(&parts.gpu);
+        let depth = depth.filter(|_| parts.layout == FrameLayout::Depth);
+        if let Some(view) = &depth {
+            clear_depth(&parts.gpu, view);
+        }
         begin_pass(
-            &parts.gpu,
-            &parts.pipelines,
+            (&parts.gpu, &parts.pipelines),
             &target,
+            depth.as_ref(),
             parts.output.size(),
             self.clear,
         );
@@ -277,6 +318,8 @@ impl<O: Output> D3dOps for FrameOps<'_, O> {
             pipelines: &parts.pipelines,
             ring: parts.ring.buffer(),
             arrays: packed.arrays,
+            layout: (parts.layout, &parts.runs),
+            set: (parts.stages.set(), &parts.routes),
             batches: &parts.batches,
             viewport: parts.output.size(),
             atlases: parts.atlases.views(),
@@ -284,7 +327,7 @@ impl<O: Output> D3dOps for FrameOps<'_, O> {
             picture_slots: &parts.pictures,
         };
         let planned = encode_draws(&frame);
-        // After a failure too: some of its draws may be queued.
+        // After a failure too, as some of its draws may be queued.
         parts.ring.note_drawn(&parts.gpu, half);
         let planned = planned?;
         if let Some(kind) = parts.pictures.record().note_planned(planned) {
@@ -310,7 +353,53 @@ impl<O: Output> D3dOps for FrameOps<'_, O> {
 }
 
 impl<O: Output> FrameOps<'_, O> {
-    /// Notes the atlas plans' warnings and carries out the atlas and picture steps of `uploads`.
+    /// The depth buffer when the frame may be drawn with depth, cleared only once the frame is
+    /// laid out for it. A buffer the device refuses draws the frame in runs, with a warning.
+    fn depth_view(&mut self) -> Option<ID3D11DepthStencilView> {
+        let parts = &mut *self.parts;
+        if !parts.stages.depth {
+            return None;
+        }
+        let size = parts.output.size();
+        match parts.depth.view(&parts.gpu, size) {
+            Ok(view) => Some(view.clone()),
+            Err(_) => {
+                parts.warnings.note(WARN_DEPTH_UNAVAILABLE);
+                None
+            }
+        }
+    }
+
+    /// Packs the scene into `half`, split when the opaque path is on and with depth when
+    /// `depth` is, and routes the lines the ring kept for the clamped set.
+    fn pack(&mut self, half: usize, depth: bool) -> Result<Packed, RenderError> {
+        let parts = &mut *self.parts;
+        let (scene, surface) = (self.scene, parts.output.size());
+        let ask = PackingAsk {
+            sequence_numbers: parts.stages.opaque,
+            split: parts.stages.opaque,
+            depth,
+        };
+        let warnings = &mut parts.warnings;
+        let packing = choose_packing(ask, || numbers_fit(scene, warnings));
+        let packed =
+            parts
+                .ring
+                .pack(&parts.gpu, half, (scene, surface), packing, &mut parts.runs)?;
+        parts.layout = FrameLayout::of(&packed);
+        if packed.dropped {
+            parts.warnings.note(WARN_RING_OVERFLOW);
+        }
+        if packed.split_skipped {
+            parts.warnings.note(WARN_OPAQUE_SPLIT_SKIPPED);
+        }
+        if parts.stages.clamped {
+            let kept = packed.arrays[kind_index(Kind::Line)].1;
+            parts.routes.fill(scene, surface, kept);
+        }
+        Ok(packed)
+    }
+
     fn apply_uploads(&mut self, uploads: &[TextureUpload]) -> Result<(), RenderError> {
         let parts = &mut *self.parts;
         let plans = parts.atlases.plans(uploads, parts.gpu.max_side());
@@ -322,5 +411,16 @@ impl<O: Output> FrameOps<'_, O> {
             .pictures
             .apply(&parts.gpu, uploads, &mut parts.warnings);
         Ok(())
+    }
+}
+
+/// Whether `scene`'s paint-order numbers fit the depth values. Counts a warning when not.
+fn numbers_fit(scene: &Scene, warnings: &mut WarningLog) -> bool {
+    match frame_ordering(scene) {
+        FrameOrdering::Depth => true,
+        FrameOrdering::Runs => {
+            warnings.note(WARN_DEPTH_SEQUENCE_FULL);
+            false
+        }
     }
 }

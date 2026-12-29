@@ -1,5 +1,5 @@
 //! Random orders of an app's calls over three kinds of Windows, each of which refuses, hangs, turns
-//! notifications off and ignores removals. The checks are those of every half's.
+//! notifications off and ignores removals.
 
 use std::sync::Arc;
 
@@ -8,18 +8,17 @@ use framebind_plugin_notifications::platform::testing::{TestSystem, check_random
 use super::fake::State;
 use super::*;
 
-/// How many orders each kind gets.
 const ORDERS: u32 = 700;
 
-/// How a toast reaches the notification center.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     /// It is there as the call returns.
     Prompt,
-    /// It is up to 900 ms on its way, in neither list, and a removal takes up to 900 ms too.
+    /// It is up to 900 ms on its way, in neither list, and a removal takes up to 900 ms too. The
+    /// scheduler takes 900 ms.
     Late,
-    /// The same, and the time of a scheduled one comes often. It arrives by itself, up to 900 ms
-    /// later, also behind a newer show.
+    /// The same, and the time of a scheduled one comes often. It arrives by itself, 900 ms later,
+    /// also behind a newer show.
     ComesDue,
 }
 
@@ -83,6 +82,8 @@ impl TestSystem for Machine {
             }
             if self.kind != Kind::Prompt {
                 state.landing_ms = 1 + detail % 900;
+                // The longest, so that a show lands sooner and would be covered.
+                state.arrival_ms = Some(900);
                 state.removal_ms = detail % 900;
             }
             let count = state.schedule.len();
@@ -97,11 +98,20 @@ impl TestSystem for Machine {
         self.windows.with(|state| state.pass(millis));
     }
 
+    fn is_hanging(&self) -> Option<bool> {
+        // What `settle` let go of returns now.
+        Some(
+            self.windows
+                .with(|state| state.hangs.is_some() && state.held > 0),
+        )
+    }
+
     fn recover(&self) {
         self.windows.with(|state| {
             settle(state);
             state.land_all();
             state.landing_ms = 0;
+            state.arrival_ms = None;
             state.removal_ms = 0;
         });
     }

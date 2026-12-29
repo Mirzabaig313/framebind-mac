@@ -2,15 +2,15 @@ import ActivityKit
 import FramebindLiveActivity
 import UIKit
 
-// The functions of framebind_live_activity.h, whose comments are their contract. The compiler
-// compares each with its declaration there.
+// The functions of framebind_live_activity.h, which says what each has to do.
 
-/// How Swift writes `framebind_live_completion` for a function that a task may call.
 typealias LiveCompletion = @Sendable @convention(c) (UInt64, Int32) -> Void
 
 @c @implementation
 public func framebind_live_activity_access() -> Int32 {
-    guard #available(iOS 16.2, *) else { return FRAMEBIND_LIVE_ACCESS_UNSUPPORTED }
+    guard #available(iOS 16.2, *), LiveSupport.isBuiltIn else {
+        return FRAMEBIND_LIVE_ACCESS_UNSUPPORTED
+    }
     return ActivityAuthorizationInfo().areActivitiesEnabled
         ? FRAMEBIND_LIVE_ACCESS_ON : FRAMEBIND_LIVE_ACCESS_OFF
 }
@@ -21,8 +21,8 @@ public func framebind_live_activity_show(
     _ call: UInt64, _ completion: @escaping @Sendable @convention(c) (UInt64, Int32) -> Void
 ) {
     let answer = LiveAnswer(call, completion)
-    guard #available(iOS 16.2, *) else {
-        answer.give(.failed)
+    guard #available(iOS 16.2, *), LiveSupport.isBuiltIn else {
+        answer.give(.unavailable)
         return
     }
     let now = Date.now
@@ -36,18 +36,19 @@ public func framebind_live_activity_show(
 }
 
 @c @implementation
-public func framebind_live_activity_end(
-    _ slot: UInt32, _ call: UInt64,
+public func framebind_live_activity_end_slot(
+    _ slot: UInt32, _ holds_app: Bool, _ call: UInt64,
     _ completion: @escaping @Sendable @convention(c) (UInt64, Int32) -> Void
 ) {
-    endActivities([Int(slot)], LiveAnswer(call, completion))
+    endActivities([Int(slot)], holdsApp: holds_app, LiveAnswer(call, completion))
 }
 
 @c @implementation
-public func framebind_live_activity_end_all(
-    _ call: UInt64, _ completion: @escaping @Sendable @convention(c) (UInt64, Int32) -> Void
+public func framebind_live_activity_end_every(
+    _ holds_app: Bool, _ call: UInt64,
+    _ completion: @escaping @Sendable @convention(c) (UInt64, Int32) -> Void
 ) {
-    endActivities(nil, LiveAnswer(call, completion))
+    endActivities(nil, holdsApp: holds_app, LiveAnswer(call, completion))
 }
 
 @c @implementation
@@ -58,29 +59,29 @@ public func framebind_live_activity_open_settings() {
     }
 }
 
-private func endActivities(_ slots: Set<Int>?, _ answer: LiveAnswer) {
+private func endActivities(_ slots: Set<Int>?, holdsApp: Bool, _ answer: LiveAnswer) {
+    // Without a check of `LiveSupport`: an older version of the app may have left activities.
     guard #available(iOS 16.2, *) else {
-        // There is no activity to end.
         answer.give(.done)
         return
     }
-    ActivityKitSystem.activities.end(slots, answer)
+    ActivityKitSystem.activities.end(slots, holdsApp: holdsApp, answer)
 }
 
 extension LiveAnswer {
-    /// The answer that `completion` gets, with `call`.
     fileprivate convenience init(_ call: UInt64, _ completion: @escaping LiveCompletion) {
         self.init { outcome in
             switch outcome {
             case .failed: completion(call, FRAMEBIND_LIVE_ANSWER_FAILED)
             case .done: completion(call, FRAMEBIND_LIVE_ANSWER_DONE)
             case .removed: completion(call, FRAMEBIND_LIVE_ANSWER_REMOVED)
+            case .unavailable: completion(call, FRAMEBIND_LIVE_ANSWER_UNAVAILABLE)
+            case .outOfTime: completion(call, FRAMEBIND_LIVE_ANSWER_OUT_OF_TIME)
             }
         }
     }
 }
 
-/// The app's name as the home screen shows it.
 private enum AppName {
     static let shown: String = {
         for key in ["CFBundleDisplayName", "CFBundleName"] {
@@ -91,19 +92,18 @@ private enum AppName {
     }()
 }
 
-/// ActivityKit and UIKit, as `LiveActivities` uses them.
+/// ActivityKit and UIKit for `LiveActivities`.
 @available(iOS 16.2, *)
 private struct ActivityKitSystem: LiveSystem {
     static let activities = LiveActivities(ActivityKitSystem())
 
-    /// For calls that may hang. Each has a thread of its own; `LiveActivities`' limits and the one
-    /// show at a time bound them.
+    /// For calls that can block. The limits of `LiveActivities` bound its threads.
     private static let calls = DispatchQueue(
         label: "dev.framebind.live-update.calls", qos: .userInitiated, attributes: .concurrent)
-    /// ActivityKit's `end` and `update` are async, and can block their thread all the same.
+    /// ActivityKit's `end` and `update` are async and can block their thread all the same.
     @available(iOS 18.0, *)
     private static let executor = LiveExecutor(calls)
-    /// The end's limits run out here, where no call into ActivityKit can hold them up.
+    /// Apart from `calls`, so that no blocked call holds up a time limit.
     private static let timer = DispatchQueue(
         label: "dev.framebind.live-update.timer", qos: .userInitiated)
 
@@ -112,8 +112,13 @@ private struct ActivityKitSystem: LiveSystem {
     }
 
     func request(_ post: LivePost) throws -> any LiveActivity {
-        SystemActivity(
-            try Activity.request(attributes: post.attributes, content: post.content, pushType: nil))
+        do {
+            return SystemActivity(
+                try Activity.request(
+                    attributes: post.attributes, content: post.content, pushType: nil))
+        } catch let error as ActivityAuthorizationError where error.lasts {
+            throw LiveUnavailable()
+        }
     }
 
     func run(_ work: @escaping @Sendable () -> Void) {
@@ -129,8 +134,8 @@ private struct ActivityKitSystem: LiveSystem {
         }
     }
 
-    /// Before iOS 18 an async function of ActivityKit's runs on Swift's shared threads, one for each
-    /// core, wherever it is called from. One is left for a show and one for the app.
+    /// Before iOS 18 ActivityKit's async functions run on Swift's shared threads, one for each
+    /// core. This leaves one for a show and one for the app.
     var maxBlockedCalls: Int {
         if #available(iOS 18.0, *) { return LiveActivities.maxOpenEndCalls }
         return max(1, ProcessInfo.processInfo.activeProcessorCount - 2)
@@ -142,18 +147,37 @@ private struct ActivityKitSystem: LiveSystem {
         Self.timer.asyncAfter(deadline: .now() + .nanoseconds(nanoseconds), execute: work)
     }
 
+    /// UIKit allows this on any thread.
+    var backgroundTimeRemaining: Double { application?.backgroundTimeRemaining ?? 0 }
+
+    /// Swift gives `shared` to the main actor only, and this must not wait for the main thread. So
+    /// it is read through Objective-C.
+    private var application: UIApplication? {
+        let shared = UIApplication.perform(#selector(getter: UIApplication.shared))
+        return shared?.takeUnretainedValue() as? UIApplication
+    }
+
     func beginBackgroundTask(
         onExpiry: @escaping @Sendable () -> Void
     ) -> (@Sendable () -> Void)? {
-        // Rust calls from its own thread, and this may not wait for the main one. UIKit lets any
-        // thread begin and end a background task (UIApplication.h: NS_SWIFT_NONISOLATED), but Swift
-        // gives out `shared` on the main actor only, so it is read as Objective-C reads it.
-        let shared = UIApplication.perform(#selector(getter: UIApplication.shared))
-        guard let application = shared?.takeUnretainedValue() as? UIApplication else { return nil }
+        // UIKit allows both calls on any thread.
+        guard let application else { return nil }
         let task = application.beginBackgroundTask(
             withName: "dev.framebind.live-update.end", expirationHandler: onExpiry)
         guard task != .invalid else { return nil }
         return { application.endBackgroundTask(task) }
+    }
+}
+
+@available(iOS 16.2, *)
+extension ActivityAuthorizationError {
+    /// Whether a later try would be refused too. The other errors are about this one try, such as
+    /// too many activities or an app that is not in front.
+    fileprivate var lasts: Bool {
+        switch self {
+        case .unsupported, .unsupportedTarget, .unentitled, .denied: true
+        default: false
+        }
     }
 }
 
@@ -164,11 +188,10 @@ extension LivePost {
     }
 }
 
-/// `@unchecked`: ActivityKit does not mark `Activity` as Sendable, and its page names no thread. This
-/// type changes nothing in it. It reads properties that have no setter, and calls `update` and `end`,
-/// which are bound to no actor.
-/// Keeping the id alone and looking the activity up again would need no `@unchecked`, but an activity
-/// that just started may not be in the system's list, and an end would then miss it.
+/// `@unchecked`, since ActivityKit does not mark `Activity` as Sendable. This type only reads
+/// constant properties and calls `update` and `end`, which belong to no actor. Keeping the id and
+/// looking the activity up would not do: a new activity may be missing in the system's list, and an
+/// end would miss it.
 @available(iOS 16.2, *)
 private struct SystemActivity: LiveActivity, @unchecked Sendable {
     private let activity: Activity<FramebindLiveUpdateAttributesV1>
@@ -201,7 +224,7 @@ extension LiveActivityState {
         case .dismissed: self = .dismissed
         case .ended: self = .ended
         case .active, .stale, .pending: self = .running
-        // Not proven gone, so an end does not count it as gone.
+        // Not known to be gone, so an end goes on.
         @unknown default: self = .running
         }
     }

@@ -1,5 +1,5 @@
-//! A keyboard layout and a compose table for the tests, over the traits the decoder reads them
-//! through: part of a US layout with a dead acute accent on the apostrophe's key.
+//! A fake layout and compose table: part of a US layout, with a dead acute accent on the apostrophe
+//! key.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -7,12 +7,13 @@ use std::rc::Rc;
 use framebind_core::Modifiers;
 
 use super::keys::{
-    ALT_L, BACKSPACE, CONTROL_L, DEAD_ACUTE, DEAD_CIRCUMFLEX, DELETE, F1, INSERT, ISO_LEFT_TAB,
-    ISO_LEVEL3_SHIFT, KP_0, KP_INSERT, MULTI_KEY, RETURN, RIGHT, SHIFT_L, TAB,
+    ALT_L, BACKSPACE, CONTROL_L, DEAD_ACUTE, DEAD_CIRCUMFLEX, DELETE, ESCAPE, F1, INSERT,
+    ISO_LEFT_TAB, ISO_LEVEL3_SHIFT, KP_0, KP_INSERT, MULTI_KEY, RETURN, RIGHT, SHIFT_L, TAB,
 };
 use super::{ComposeKeys, Fed, KeyLayout, ModifierMasks, PressedKey};
 
 /// Evdev codes of the fake layout's keys.
+pub(crate) const CODE_ESCAPE: u32 = 1;
 pub(crate) const CODE_1: u32 = 2;
 pub(crate) const CODE_BACKSPACE: u32 = 14;
 pub(crate) const CODE_TAB: u32 = 15;
@@ -37,7 +38,7 @@ pub(crate) const CODE_INSERT: u32 = 110;
 pub(crate) const CODE_DELETE: u32 = 111;
 pub(crate) const CODE_MULTI: u32 = 127;
 
-/// The masks of the fake layout, as `wl_keyboard.modifiers` carries them.
+/// The modifier masks of the fake layout.
 pub(crate) const SHIFT: u32 = 1;
 pub(crate) const CONTROL: u32 = 1 << 2;
 pub(crate) const ALT: u32 = 1 << 3;
@@ -45,7 +46,7 @@ pub(crate) const NUM_LOCK: u32 = 1 << 4;
 pub(crate) const LOGO: u32 = 1 << 6;
 pub(crate) const LEVEL3: u32 = 1 << 7;
 
-/// What a [`FakeLayout`] was told last.
+/// The masks a [`FakeLayout`] was given last.
 pub(crate) type SharedMasks = Rc<Cell<ModifierMasks>>;
 
 #[derive(Default)]
@@ -53,7 +54,7 @@ pub(crate) struct FakeLayout {
     pub(crate) masks: SharedMasks,
 }
 
-/// The keysym and the characters of `code`: what it types now, and with nothing held.
+/// The keysym of `code`, its character now, and its character without modifiers.
 fn entry(code: u32, held: u32) -> Option<(u32, Option<char>, Option<char>)> {
     let shift = held & SHIFT != 0;
     let letter = |lower: char| {
@@ -68,6 +69,7 @@ fn entry(code: u32, held: u32) -> Option<(u32, Option<char>, Option<char>)> {
     match code {
         CODE_1 if shift => Some((u32::from('!'), Some('!'), Some('1'))),
         CODE_1 => letter('1'),
+        CODE_ESCAPE => Some((ESCAPE, Some('\u{1b}'), Some('\u{1b}'))),
         // libxkbcommon gives these keys their control characters.
         CODE_BACKSPACE => Some((BACKSPACE, Some('\u{8}'), Some('\u{8}'))),
         CODE_ENTER => Some((RETURN, Some('\r'), Some('\r'))),
@@ -92,7 +94,7 @@ fn entry(code: u32, held: u32) -> Option<(u32, Option<char>, Option<char>)> {
         CODE_RIGHT => named(RIGHT),
         CODE_INSERT => named(INSERT),
         CODE_DELETE => Some((DELETE, Some('\u{7F}'), Some('\u{7F}'))),
-        // The pc keypad: Num Lock gives the digit, and Shift takes Num Lock back.
+        // Num Lock gives the digit, and Shift reverses it.
         CODE_KP_0 if (held & NUM_LOCK != 0) != shift => Some((KP_0, Some('0'), None)),
         CODE_KP_0 => named(KP_INSERT),
         _ => None,
@@ -129,8 +131,7 @@ impl KeyLayout for FakeLayout {
     }
 }
 
-/// The sequences of the fake table and what each makes. [`FakeTable::custom`] takes the place of
-/// an empty one.
+/// The sequences and their texts. [`FakeTable::custom`] replaces the empty one.
 const SEQUENCES: [(&[u32], &str); 6] = [
     (&[DEAD_ACUTE, 'e' as u32], "é"),
     (&[DEAD_ACUTE, ' ' as u32], "'"),
@@ -140,17 +141,16 @@ const SEQUENCES: [(&[u32], &str); 6] = [
     (&[MULTI_KEY, 'x' as u32], ""),
 ];
 
-/// What a [`FakeCompose`] keeps.
 #[derive(Default)]
 pub(crate) struct FakeTable {
-    /// The keysyms since the sequence began: what libxkbcommon keeps as a position.
+    /// The keysyms of the current sequence.
     pub(crate) sequence: Vec<u32>,
     composed: Option<Vec<u8>>,
-    /// What Multi_key and `x` make.
+    /// The text of Multi_key and `x`.
     pub(crate) custom: Vec<u8>,
 }
 
-/// A compose table with the rules of `xkb_compose_state_feed`.
+/// Follows the rules of `xkb_compose_state_feed`.
 #[derive(Default)]
 pub(crate) struct FakeCompose(pub(crate) Rc<RefCell<FakeTable>>);
 

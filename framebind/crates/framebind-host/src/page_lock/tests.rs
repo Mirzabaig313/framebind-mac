@@ -8,16 +8,14 @@ use super::*;
 const KIB: u64 = 1024;
 const BASE: usize = 0x10_0000;
 
-/// One call the lock made to the kernel.
 #[derive(Debug, PartialEq, Eq)]
 enum Call {
     Lock(usize, usize),
     Unlock(usize, usize),
 }
 
-/// A kernel that writes down what it is asked and refuses `mlock` when told to. Once a test
-/// gives it the book's lock (`watched_locks`), it also writes down, for each call, whether that
-/// lock was held.
+/// Records its calls and can refuse `mlock`. With `watched_locks` it also records whether the
+/// book's lock was held during each call.
 #[derive(Default)]
 struct FakeKernel {
     calls: Mutex<Vec<Call>>,
@@ -31,13 +29,11 @@ impl FakeKernel {
         std::mem::take(&mut *self.calls.lock().expect("the tests do not panic here"))
     }
 
-    /// For each call since the last read: whether the book's lock was held while it ran.
     fn book_held(&self) -> Vec<bool> {
         std::mem::take(&mut *self.book_held.lock().expect("the tests do not panic here"))
     }
 
-    /// Called by the fake's two methods on the thread that made the call: `try_lock` on a mutex
-    /// this thread holds reports `WouldBlock`.
+    /// `try_lock` on a mutex that this thread holds gives `WouldBlock`.
     fn note_book_state(&self) {
         let Some(book) = self.book.get() else {
             return;
@@ -73,7 +69,7 @@ fn locks(page: usize, limit: u64) -> PageLocks<FakeKernel> {
     PageLocks::new(FakeKernel::default(), page, limit)
 }
 
-/// Locks whose kernel sees the book's lock. Leaked, as the kernel holds a reference to the book.
+/// Leaked, since the kernel holds a reference to the book.
 fn watched_locks(page: usize, limit: u64) -> &'static PageLocks<FakeKernel> {
     let locks: &'static PageLocks<FakeKernel> = Box::leak(Box::new(locks(page, limit)));
     assert!(
@@ -83,8 +79,7 @@ fn watched_locks(page: usize, limit: u64) -> &'static PageLocks<FakeKernel> {
     locks
 }
 
-/// Two tags as scudo with MTE (bits 56 to 59) and the top byte of Android's tagged heap
-/// pointers (bits 56 to 63) put on a pointer.
+/// Tags in the top byte of a pointer, as scudo with MTE and Android's tagged pointers use them.
 const TAG_A: usize = 0x0b << 56;
 const TAG_B: usize = 0xb4 << 56;
 
@@ -279,8 +274,58 @@ fn the_windows_limit_is_the_raise_of_the_working_set() {
     );
 }
 
-/// On the PC: the Windows page lock raises the working set once, logs its limit once, and a
-/// book of that limit locks `MAX_LOCKED_PAGES` pages, each lock refused by none.
+/// The variable that makes this test binary, run again as a child, install the lock.
+#[cfg(target_os = "linux")]
+const CHILD: &str = "FRAMEBIND_HOST_PAGE_LOCK_CHILD";
+
+/// A second caller finds the lock installed, also while the first has made it and not yet installed
+/// it. In a process of its own, since the lock is the process's.
+#[cfg(target_os = "linux")]
+#[test]
+fn no_install_returns_before_the_lock_is_there() {
+    use std::sync::mpsc::channel;
+    use std::time::Duration;
+
+    use framebind_text::{LockedMemory, locked_memory};
+
+    if std::env::var_os(CHILD).is_none() {
+        let test = "page_lock::tests::no_install_returns_before_the_lock_is_there";
+        let output = std::process::Command::new(std::env::current_exe().expect("this program"))
+            .args(["--exact", test, "--test-threads=1"])
+            .env(CHILD, "1")
+            .output()
+            .expect("the test binary runs again");
+        let shown = String::from_utf8_lossy(&output.stdout);
+        assert!(output.status.success(), "{shown}");
+        assert!(shown.contains("1 passed"), "the test ran: {shown}");
+        return;
+    }
+    // glibc's values, as `framebind-linux` gives them.
+    const GLIBC: Constants = Constants {
+        rlimit_memlock: 8,
+        sc_pagesize: 30,
+        rlim_infinity: u64::MAX,
+    };
+    // A hang guard only.
+    const LONG: Duration = Duration::from_secs(10);
+    let (made, is_made) = channel();
+    let (go, may_go) = channel::<()>();
+    *posix::BEFORE_INSTALL.lock().expect("no test panicked") = Some(Box::new(move || {
+        made.send(()).expect("the test waits");
+        let _ = may_go.recv_timeout(LONG);
+    }));
+    let first = std::thread::spawn(|| install(&GLIBC, &|_| {}));
+    is_made
+        .recv_timeout(LONG)
+        .expect("the first makes the lock");
+    assert_eq!(locked_memory(), LockedMemory::NotAvailable, "not yet");
+    install(&GLIBC, &|line| panic!("a second line: {line}"));
+    let after_the_second = locked_memory();
+    go.send(()).expect("the first waits");
+    first.join().expect("the first installs");
+    assert_ne!(after_the_second, LockedMemory::NotAvailable);
+}
+
 #[cfg(target_os = "windows")]
 #[test]
 fn virtual_lock_logs_its_limit() {

@@ -1,21 +1,18 @@
-//! The text queries and the geometry through the exports, on the gallery's Fields page: the text
-//! of a range, the box of a range or of the caret, and the offset nearest to a point, with every
-//! value a shell could send wrong.
+//! The text and geometry queries through the exports, on the gallery's Fields page.
 
 use std::ptr::null_mut;
 
 use framebind_core::ImeText;
 
 use super::input::{commit, password_focused, send};
+use super::platform_halves::host_with;
 use super::*;
 use crate::codes::{EDIT_SET_SELECTION, MAX_IME_QUERY_UNITS};
 use crate::ime::{WireRect, wipes};
 
-/// The bullet a secret answers for each UTF-16 unit.
 pub(super) const BULLET: char = '\u{2022}';
 
-/// The units `framebind_host_ime_text` wrote into a buffer of `capacity` units, as a string, or
-/// `None` for -1.
+/// `None` for an answer of -1.
 pub(super) fn text_of(host: i64, start: i64, end: i64, capacity: usize) -> Option<String> {
     let mut out = vec![0_u16; capacity];
     // SAFETY: `out` holds `capacity` writable units for the call.
@@ -37,14 +34,50 @@ pub(super) fn fields(rect: &WireRect) -> [f32; 4] {
     [rect.x, rect.y, rect.w, rect.h]
 }
 
-/// The box `framebind_host_ime_rect` answers, or `None` for false.
+/// `None` for an answer of false.
 pub(super) fn rect_of(host: i64, start: i64, end: i64) -> Option<WireRect> {
     let mut out = blank_rect();
     // SAFETY: `out` is a live, aligned `WireRect` for the call.
     unsafe { framebind_host_ime_rect(host, start, end, &mut out) }.then_some(out)
 }
 
-/// The Fields page, the Name field focused, "Sample" typed and painted.
+fn window_size_of(host: i64, smallest: bool) -> Option<[f32; 4]> {
+    let mut out = blank_rect();
+    // SAFETY: `out` is a live, aligned `WireRect` for the call.
+    let asked = unsafe { framebind_host_window_size(host, smallest, &mut out) };
+    if !asked {
+        assert_eq!(fields(&out), fields(&blank_rect()), "nothing is written");
+    }
+    asked.then_some([out.x, out.y, out.w, out.h])
+}
+
+#[test]
+fn the_mac_window_gets_the_sizes_the_app_asked_for() {
+    let config = || AppConfig::new(framebind_gallery::gallery);
+    let size = |w, h| Some([0.0, 0.0, w, h]);
+    for (config, start, smallest) in [
+        (config(), None, None),
+        (
+            config().with_window_size(1200, 800),
+            size(1200.0, 800.0),
+            None,
+        ),
+        (
+            config().with_min_window_size(1000, 300),
+            size(1000.0, 720.0),
+            size(1000.0, 300.0),
+        ),
+    ] {
+        let host = host_with(config);
+        assert_eq!(window_size_of(host, false), start);
+        assert_eq!(window_size_of(host, true), smallest);
+        // SAFETY: a null `out` is refused before it is written.
+        assert!(!unsafe { framebind_host_window_size(host, false, null_mut()) });
+        framebind_host_destroy(host);
+    }
+}
+
+/// The Name field with "Sample", painted.
 fn sample_typed() -> (i64, Clock) {
     let (host, mut clock) = name_focused();
     assert!(commit(host, "Sample"));
@@ -52,16 +85,15 @@ fn sample_typed() -> (i64, Clock) {
     (host, clock)
 }
 
-/// The middle of the box of `start..end`.
 fn middle_of(host: i64, start: i64, end: i64) -> (f32, f32) {
     let rect = rect_of(host, start, end).expect("a painted field answers");
     (rect.x + rect.w / 2.0, rect.y + rect.h / 2.0)
 }
 
-/// A host's answers to a handle that names no host, for the two zero-handle tests.
 pub(super) fn queries_refuse_a_handle_that_names_no_host(host: i64) {
     assert_eq!(text_of(host, 0, 1, 4), None);
     assert!(rect_of(host, 0, 0).is_none());
+    assert!(window_size_of(host, false).is_none());
     assert_eq!(framebind_host_ime_offset_at(host, 1.0, 1.0), -1);
 }
 
@@ -127,7 +159,6 @@ fn a_long_range_is_clamped_to_the_cap() {
     let all = text_of(host, 0, i64::MAX, MAX_IME_QUERY_UNITS).expect("the start of the range");
     assert_eq!(all.len(), MAX_IME_QUERY_UNITS, "exactly the cap");
     assert_eq!(all, long[..MAX_IME_QUERY_UNITS], "its start");
-    // A buffer larger than the cap gets the cap too; a range from 1 starts at 1.
     let from_one = text_of(host, 1, i64::MAX, MAX_IME_QUERY_UNITS + 64).expect("an answer");
     assert_eq!(from_one, long[1..=MAX_IME_QUERY_UNITS]);
     framebind_host_destroy(host);
@@ -141,8 +172,7 @@ fn a_null_out_with_capacity_is_refused() {
         unsafe { framebind_host_ime_text(host, 0, 6, null_mut(), 6) },
         -1
     );
-    // Swift's empty array has no base address: no capacity is the empty buffer.
-    // SAFETY: as above.
+    // Swift's empty array has no base address. SAFETY: as above.
     assert_eq!(
         unsafe { framebind_host_ime_text(host, 2, 2, null_mut(), 0) },
         0
@@ -328,8 +358,8 @@ fn queries_want_no_frame() {
 
 #[test]
 fn a_start_inside_a_pair_takes_the_pair() {
-    // "a😀b": the emoji is units 1 and 2. A start on its second half moves back to its first,
-    // so the answer is one unit longer than the range: the shell's buffer holds one unit more.
+    // The emoji is units 1 and 2. A start on its second half moves back to its first, so the answer
+    // is one unit longer than the range.
     let (host, mut clock) = name_focused();
     assert!(commit(host, "a\u{1F600}b"));
     settle(host, &mut clock);
@@ -346,8 +376,7 @@ fn a_start_inside_a_pair_takes_the_pair() {
 
 #[test]
 fn a_capped_range_inside_a_pair_still_answers() {
-    // A start on a pair's second half with a range past the cap: the answer is the cap plus the
-    // pair's first half, and a buffer of the cap plus one holds it.
+    // The cap plus the first half of a pair.
     let (host, mut clock) = name_focused();
     let long: String = std::iter::once("\u{1F600}")
         .chain(std::iter::repeat_n("a", MAX_IME_QUERY_UNITS + 8))
@@ -362,8 +391,7 @@ fn a_capped_range_inside_a_pair_still_answers() {
 
 #[test]
 fn a_pair_is_read_whole_or_not_at_all() {
-    // The shell's `characterRange(at:)` reads two units at an offset to see whether a surrogate
-    // pair starts there: a pair answers both halves, and an end inside a pair rounds down.
+    // The shell reads two units to see whether a pair starts there.
     let (host, mut clock) = name_focused();
     assert!(commit(host, "a\u{1F600}b"));
     settle(host, &mut clock);

@@ -2,7 +2,9 @@ use std::collections::VecDeque;
 
 use super::*;
 use crate::backend::WARN_FENCE_TIMEOUT;
-use crate::backend::{Atlas, MAX_PURGE_PRESENTS, Purge, WARN_ACQUIRE_TIMEOUT};
+use crate::backend::{
+    Atlas, MAX_PURGE_PRESENTS, PictureUpload, Purge, TextureSlot, WARN_ACQUIRE_TIMEOUT,
+};
 use crate::geometry::Size;
 use crate::purge::{PurgeOps, run_purge};
 
@@ -10,7 +12,7 @@ use crate::purge::{PurgeOps, run_purge};
 enum Call {
     Wait(usize),
     Begin,
-    /// The slot and each upload's `Debug` text (kind, place and size, never the bytes).
+    /// The slot and each upload's `Debug` text, which has no pixel bytes.
     Encode {
         slot: usize,
         uploads: Vec<String>,
@@ -19,8 +21,8 @@ enum Call {
 }
 use Call::*;
 
-/// A device as scripted results; records every call. A script that runs out answers "ready" and
-/// "committed".
+/// A device with scripted results that records every call. When a script runs out, the answer is
+/// "ready" or "committed".
 struct FakeOps {
     calls: Vec<Call>,
     waits: VecDeque<Result<bool, RenderError>>,
@@ -85,12 +87,10 @@ impl MetalOps for FakeOps {
     }
 }
 
-/// A drawable of the size the loop wants.
 const MATCHING: Begun = Begun {
     size_differs: false,
 };
 
-/// A drawable of another size than the loop wants.
 const DIFFERENT: Begun = Begun { size_differs: true };
 
 fn region(x: u32) -> TextureUpload {
@@ -110,6 +110,48 @@ fn texts(uploads: &[TextureUpload]) -> Vec<String> {
 
 fn is_device(result: Result<FrameStats, RenderError>, code: i32) -> bool {
     matches!(result, Err(RenderError::Device(c)) if c == code)
+}
+
+/// The CPU writes the atlases, and the other slot's frame may still read them.
+#[test]
+fn a_frame_that_writes_an_atlas_waits_for_every_slot_the_oldest_first() {
+    let mut flow = MetalLoop::default();
+    let mut ops = FakeOps::new();
+    let waits = |ops: &mut FakeOps| {
+        let calls = std::mem::take(&mut ops.calls);
+        let at = calls.iter().position(|call| *call == Begin);
+        let (before, after) = calls.split_at(at.unwrap_or(calls.len()));
+        assert!(!after.iter().any(|call| matches!(call, Wait(_))));
+        let slot = |call: &Call| match call {
+            Wait(slot) => Some(*slot),
+            _ => None,
+        };
+        before.iter().filter_map(slot).collect::<Vec<_>>()
+    };
+    let picture = || {
+        TextureUpload::Picture(PictureUpload::Release {
+            slot: TextureSlot::new(0),
+        })
+    };
+    let steps = [
+        (vec![TextureUpload::Resize(64), region(0)], vec![0, 1]),
+        (Vec::new(), vec![1]),
+        (vec![picture()], vec![0]),
+        (vec![TextureUpload::ColorClear], vec![1, 0]),
+    ];
+    for (uploads, waited) in steps {
+        flow.draw(&mut ops, uploads).unwrap();
+        assert_eq!(waits(&mut ops), waited);
+    }
+
+    // The other slot is late: the frame is skipped, and its uploads wait.
+    ops.waits.extend([Ok(true), Ok(false)]);
+    flow.draw(&mut ops, vec![region(4)]).unwrap();
+    assert_eq!(ops.calls, [Wait(0), Wait(1), Warn(WARN_FENCE_TIMEOUT)]);
+    assert!(flow.stale());
+    ops.calls.clear();
+    flow.draw(&mut ops, Vec::new()).unwrap();
+    assert_eq!(waits(&mut ops), [0, 1]);
 }
 
 #[test]
@@ -142,9 +184,8 @@ fn a_late_slot_skips_and_keeps_uploads() {
     assert_eq!(ops.calls, [Wait(0), Warn(WARN_FENCE_TIMEOUT)]);
     assert_eq!(flow.committed(), 0);
     flow.draw(&mut ops, Vec::new()).unwrap();
-    assert_eq!(ops.calls[2], Wait(0));
-    assert_eq!(ops.calls[3], Begin);
-    assert!(matches!(ops.calls[4], Encode { slot: 0, .. }));
+    assert_eq!(ops.calls[2..5], [Wait(0), Wait(1), Begin]);
+    assert!(matches!(ops.calls[5], Encode { slot: 0, .. }));
     assert_eq!(flow.committed(), 1);
 }
 
@@ -158,16 +199,15 @@ fn kept_uploads_draw_with_the_next_frame() {
     flow.draw(&mut ops, vec![region(2)]).unwrap();
     let expected = texts(&[TextureUpload::Resize(64), region(0), region(2)]);
     assert_eq!(
-        ops.calls[4],
+        ops.calls[5],
         Encode {
             slot: 0,
             uploads: expected
         }
     );
-    // A committed frame used them: the one after carries none.
     flow.draw(&mut ops, Vec::new()).unwrap();
     assert_eq!(
-        ops.calls[7],
+        ops.calls[8],
         Encode {
             slot: 1,
             uploads: Vec::new()
@@ -211,7 +251,8 @@ fn a_failed_slot_counts_as_idle() {
 
 #[test]
 fn an_open_buffer_never_lets_a_texture_go() {
-    // The event has signalled, so the slot may be used; what its buffer cleared may not be freed.
+    // The event has signalled, so the slot may be used, but what its buffer cleared may not be
+    // freed.
     assert!(matches!(slot_ready(true, BufferState::Pending), Ok(true)));
     assert!(matches!(slot_ended(BufferState::Pending), Ok(false)));
     assert!(matches!(slot_ended(BufferState::Completed), Ok(true)));
@@ -250,15 +291,15 @@ fn a_late_drawable_skips_and_keeps_uploads() {
     assert_eq!(stats, FrameStats::default());
     assert_eq!(
         ops.calls,
-        [Wait(0), Begin, Warn(WARN_ACQUIRE_TIMEOUT)],
+        [Wait(0), Wait(1), Begin, Warn(WARN_ACQUIRE_TIMEOUT)],
         "no encode, one warning"
     );
     assert_eq!(flow.committed(), 0);
-    // The slot is not used up: the next frame takes slot 0 again, with the kept upload.
+    // The skipped frame did not use up the slot.
     flow.draw(&mut ops, vec![region(2)]).unwrap();
     let expected = texts(&[region(0), region(2)]);
     assert_eq!(
-        ops.calls[5],
+        ops.calls[7],
         Encode {
             slot: 0,
             uploads: expected
@@ -277,7 +318,6 @@ fn a_size_without_area_asks_no_drawable() {
     assert_eq!(ops.begin_count(), 0);
     assert!(ops.warnings().is_empty());
     assert!(!flow.stale());
-    // The upload waits for the first frame that has an area.
     flow.set_size(AREA);
     flow.draw(&mut ops, Vec::new()).unwrap();
     assert_eq!(ops.begin_count(), 1);
@@ -296,7 +336,6 @@ fn a_stale_drawable_still_presents() {
     assert!(matches!(ops.calls[2], Encode { .. }), "the frame encodes");
     assert_eq!(flow.committed(), 1, "and commits");
     assert!(flow.stale());
-    // A frame on a drawable of the wanted size clears it.
     flow.draw(&mut ops, Vec::new()).unwrap();
     assert!(!flow.stale());
 }
@@ -315,7 +354,6 @@ fn a_skipped_frame_leaves_stale_set() {
     ops.begins.push_back(Ok(None));
     flow.draw(&mut ops, Vec::new()).unwrap();
     assert!(flow.stale(), "a late drawable");
-    // A size without area has nothing to show: not stale.
     flow.set_size(Size { w: 0, h: 0 });
     assert!(!flow.stale());
 }
@@ -345,7 +383,6 @@ fn redraw_when_not_stale_draws_nothing() {
     let calls = ops.calls.len();
     flow.redraw(&mut ops, true).unwrap();
     assert_eq!(ops.calls.len(), calls);
-    // Stale: it draws again, with no uploads, and clears the flag.
     ops.begins.push_back(Ok(Some(DIFFERENT)));
     flow.draw(&mut ops, Vec::new()).unwrap();
     assert!(flow.stale());
@@ -365,12 +402,10 @@ fn not_permitted_is_surface_lost() {
         slot_ready(false, BufferState::Failed(NOT_PERMITTED)),
         Err(RenderError::SurfaceLost)
     ));
-    // Another code stays a device error.
     assert!(matches!(
         slot_ready(false, BufferState::Failed(NOT_PERMITTED + 1)),
         Err(RenderError::Device(code)) if code == NOT_PERMITTED + 1
     ));
-    // The loop poisons on it, and every later draw says the same.
     let mut flow = MetalLoop::default();
     let mut ops = FakeOps::new();
     ops.waits
@@ -411,8 +446,7 @@ fn every_error_poisons_the_loop() {
     }
 }
 
-/// A purge's backend as a script: the loop and the fake device calls of a draw, driven through
-/// the same `MetalLoop` helpers `MetalBackend` uses, and what a wait and the wipes did.
+/// A purge's backend with scripted device calls, around a real `MetalLoop`.
 struct FakePurge {
     flow: MetalLoop,
     ops: FakeOps,
@@ -488,7 +522,7 @@ fn purge_of(presents: u32, uploads: Vec<TextureUpload>) -> Purge {
 }
 
 fn run(side: &mut FakePurge, purge: Purge) -> Result<(), RenderError> {
-    // SAFETY: the fake's wait is the whole of "idle" for it: it writes nothing a frame reads.
+    // SAFETY: the fake has no GPU.
     unsafe { run_purge(side, purge) }
 }
 
@@ -500,25 +534,22 @@ fn the_purge_presents_at_most_one_frame() {
             "the drawable cap binds"
         )
     };
-    // `MAX_DRAWABLES - 1` caps what a purge asks for, whatever it is.
     for asked in [1, 2, 5, u32::MAX] {
         let mut side = FakePurge::new();
         run(&mut side, purge_of(asked, Vec::new())).unwrap();
         assert_eq!(side.flow.committed(), 1, "asked {asked}");
     }
-    // 0 asked presents nothing, unless uploads wait: then once, so the atlas clear reaches the GPU.
+    // With uploads waiting it presents once, so the atlas clear reaches the GPU.
     let mut side = FakePurge::new();
     run(&mut side, purge_of(0, Vec::new())).unwrap();
     assert_eq!(side.flow.committed(), 0);
     let mut side = FakePurge::new();
     run(&mut side, purge_of(0, vec![TextureUpload::Clear])).unwrap();
     assert_eq!(side.flow.committed(), 1);
-    // A size without area has no drawable to present to.
     let mut side = FakePurge::new();
     side.flow.set_size(Size { w: 0, h: 0 });
     run(&mut side, purge_of(0, vec![TextureUpload::Clear])).unwrap();
     assert_eq!(side.ops.begin_count(), 0);
-    // No kept scene, nothing to present.
     let mut side = FakePurge::new();
     side.scene_kept = false;
     run(&mut side, purge_of(2, Vec::new())).unwrap();
@@ -532,7 +563,6 @@ fn a_late_drawable_ends_the_purge_presents() {
     run(&mut side, purge_of(2, vec![TextureUpload::Clear])).unwrap();
     assert_eq!(side.ops.begin_count(), 1);
     assert_eq!(side.flow.committed(), 0);
-    // The upload is kept for the next draw.
     side.flow.draw(&mut side.ops, Vec::new()).unwrap();
     let last = &side.ops.calls[side.ops.calls.len() - 1];
     assert!(matches!(last, Encode { uploads, .. } if uploads.len() == 1));
@@ -543,13 +573,12 @@ fn the_purge_wipes_buffers_only_after_a_good_wait() {
     let mut side = FakePurge::new();
     run(&mut side, purge_of(1, Vec::new())).unwrap();
     assert_eq!(side.steps, ["wait", "wipe buffers", "wipe scenes"]);
-    // A failed wait leaves the buffers, which the GPU may still read, and still wipes the scenes.
+    // The GPU may still read the buffers, so only the scenes are wiped.
     let mut side = FakePurge::new();
     side.wait = Err(RenderError::Device(-9));
     let error = run(&mut side, purge_of(1, Vec::new())).unwrap_err();
     assert!(matches!(error, RenderError::Device(-9)));
     assert_eq!(side.steps, ["wait", "wipe scenes"]);
-    // `keep_last` is passed on.
     let mut side = FakePurge::new();
     let purge = Purge {
         keep_last: true,

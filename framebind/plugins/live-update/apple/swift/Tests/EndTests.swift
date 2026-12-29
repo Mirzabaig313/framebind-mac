@@ -4,7 +4,6 @@ import os
 
 @testable import LiveActivityParts
 
-/// An end: when it is done, what it does not wait for, and its background task.
 final class EndTests: XCTestCase {
     func testAnEndWithNoActivityIsDone() {
         let calls = Calls()
@@ -313,7 +312,7 @@ final class EndTests: XCTestCase {
         let system = calls.system
         let atTheAnswer = OSAllocatedUnfairLock(initialState: [Int]())
         let answer = answers.answer { atTheAnswer.withLock { $0 = system.releaseCounts } }
-        calls.activities.end([0], answer)
+        calls.activities.end([0], holdsApp: true, answer)
         XCTAssertEqual(system.releaseCounts, [0], "held when the call returns")
         arrives(activity.endAsked)
         activity.becomes(.dismissed)
@@ -330,11 +329,11 @@ final class EndTests: XCTestCase {
         let calls = Calls([activity])
         let end = calls.end([0])
         calls.system.expireBackgroundTasks()
-        XCTAssertEqual(end.all, [.failed])
+        XCTAssertEqual(end.all, [.outOfTime])
         XCTAssertEqual(calls.system.releaseCounts, [1])
         activity.becomes(.dismissed)
         calls.system.advance(.seconds(10))
-        XCTAssertEqual(end.all, [.failed])
+        XCTAssertEqual(end.all, [.outOfTime])
         XCTAssertEqual(calls.system.releaseCounts, [1])
     }
 
@@ -343,10 +342,63 @@ final class EndTests: XCTestCase {
         let calls = Calls([activity])
         calls.system.expireAtOnce()
         let end = calls.end([0])
-        XCTAssertEqual(end.all, [.failed])
+        XCTAssertEqual(end.all, [.outOfTime])
         XCTAssertEqual(calls.system.releaseCounts, [1])
         arrives(activity.endAsked)
         XCTAssertEqual(activity.endCalls, 1, "the app is suspended next")
+    }
+
+    func testAnEndThatMayNotHoldTheAppAsksForNoTask() {
+        let activity = FakeActivity("a", slot: 0)
+        let calls = Calls([activity])
+        let end = calls.end([0], holdsApp: false)
+        arrives(end.first)
+        XCTAssertEqual(end.all, [.done])
+        XCTAssertEqual(calls.system.holdCount, 0)
+    }
+
+    func testAnExpiryStopsTheTaskOfALateActivityToo() {
+        let calls = Calls()
+        calls.system.expireAtOnce()
+        let (activities, ended) = (calls.activities, Answers())
+        calls.system.beforeRequest {
+            activities.end([0], holdsApp: true, ended.answer())
+        }
+        arrives(calls.show("T").first)
+        XCTAssertEqual(calls.system.holdCount, 1, "the end's own")
+    }
+
+    /// Rust sent the end before it heard of the expiry.
+    func testAnEndRightAfterAnExpiryAsksForNoTask() {
+        let calls = Calls([FakeActivity("a", slot: 0, end: .hangs)])
+        _ = calls.end([0])
+        calls.system.expireBackgroundTasks()
+        _ = calls.end([0], holdsApp: true)
+        XCTAssertEqual(calls.system.holdCount, 1)
+        calls.system.advance(.seconds(10))
+        _ = calls.end([0], holdsApp: true)
+        XCTAssertEqual(calls.system.holdCount, 2)
+    }
+
+    func testNoTaskIsKeptWhenTheAppsTimeIsAlmostOver() {
+        for (seconds, released) in [(4.0, 1), (9.9, 1), (10.0, 0)] {
+            let calls = Calls([FakeActivity("a", slot: 0, end: .hangs)])
+            calls.system.setTimeRemaining(seconds)
+            _ = calls.end([0])
+            XCTAssertEqual(calls.system.releaseCounts, [released], "\(seconds)")
+        }
+    }
+
+    /// The end came while a task could still begin, and the activity much later.
+    func testALateActivityKeepsNoTaskWhenTheAppsTimeIsAlmostOver() {
+        let calls = Calls()
+        let (activities, system, ended) = (calls.activities, calls.system, Answers())
+        system.beforeRequest {
+            activities.end([0], holdsApp: true, ended.answer())
+            system.setTimeRemaining(4)
+        }
+        arrives(calls.show("T").first)
+        XCTAssertEqual(system.releaseCounts.last, 1)
     }
 
     func testAHoldIsLetGoOnce() {
@@ -378,7 +430,7 @@ final class EndTests: XCTestCase {
     }
 }
 
-/// An async function bound to no actor that blocks its thread, as ActivityKit's `end` does.
+/// Blocks its thread inside an async function, as ActivityKit's `end` does.
 private func blockLikeActivityKit(on hang: DispatchSemaphore, _ begun: () -> Void) async {
     begun()
     wait(for: hang)

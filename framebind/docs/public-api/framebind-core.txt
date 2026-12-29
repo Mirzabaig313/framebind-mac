@@ -180,8 +180,15 @@ Capitalize: #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)] pub enum Capitali
 Capitalize::None: None
 Capitalize::Sentences: Sentences
 Capitalize::Words: Words
+CaptureHiding: #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)] #[non_exhaustive] pub enum CaptureHiding
+CaptureHiding::App: App
+CaptureHiding::Nothing: Nothing
+CaptureHiding::Secrets: #[default] Secrets
 CaretMotion: pub use framebind_text::CaretMotion
 ClassCost: pub use framebind_render::cost::ClassCost
+CloseHold: impl Drop for CloseHold
+CloseHold: impl fmt::Debug for CloseHold
+CloseHold: pub struct CloseHold { .. }
 Cursor: #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)] #[non_exhaustive] pub enum Cursor
 Cursor::Default: #[default] Default
 Cursor::NotAllowed: NotAllowed
@@ -283,6 +290,7 @@ Env.frame_stats: pub frame_stats: Signal<String>
 Env.glass_level: pub glass_level: Signal<GlassLevel>
 Env.glass_level_override: pub glass_level_override: Signal<Option<GlassLevel>>
 Env.glass_material: pub glass_material: Signal<GlassMaterial>
+Env.hide_in_capture: pub hide_in_capture: Signal<CaptureHiding>
 Env.increase_contrast: pub increase_contrast: Signal<bool>
 Env.keyboard_inset: pub keyboard_inset: Signal<f32>
 Env.lifecycle: pub lifecycle: Signal<Lifecycle>
@@ -315,9 +323,6 @@ FieldKeyRules: #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)] #[non
 FieldKeyRules::new: pub const fn new() -> FieldKeyRules
 FieldKeyRules::with_alt_shortcuts: pub const fn with_alt_shortcuts(self, alt_shortcuts: bool) -> FieldKeyRules
 FieldKeyRules::with_clipboard_keys: pub const fn with_clipboard_keys(self, clipboard_keys: bool) -> FieldKeyRules
-FillRule: #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)] #[non_exhaustive] pub enum FillRule
-FillRule::EvenOdd: EvenOdd
-FillRule::NonZero: #[default] NonZero
 FlexWrap: pub use framebind_layout::FlexWrap
 FlingAxis: #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)] pub enum FlingAxis
 FlingAxis::Horizontal: Horizontal
@@ -364,6 +369,7 @@ FocusTo::PreviousIn: PreviousIn(ElementId)
 FrameCost: pub use framebind_render::cost::FrameCost
 FrameOutput.clear: pub clear: Rgba
 FrameOutput.effects_capped: pub effects_capped: bool
+FrameOutput.hides_secrets: pub hides_secrets: bool
 FrameOutput.scene: pub scene: Scene
 FrameOutput.wants_next: pub wants_next: bool
 FrameOutput: #[non_exhaustive] pub struct FrameOutput
@@ -460,6 +466,7 @@ HostValues::locale: pub fn locale(&self) -> Option<Locale>
 HostValues::new: pub const fn new() -> HostValues
 HostValues::system_accent: pub fn system_accent(&self) -> Option<SystemAccent>
 HostValues::with_app_version: pub fn with_app_version(self, version: AppVersion) -> HostValues
+HostValues::with_capture_hiding: pub fn with_capture_hiding(self, hiding: CaptureHiding) -> HostValues
 HostValues::with_device: pub fn with_device(self, device: DeviceInfo) -> HostValues
 HostValues::with_folders: pub fn with_folders(self, folders: AppFolders) -> HostValues
 HostValues::with_locale: pub fn with_locale(self, locale: Locale) -> HostValues
@@ -728,6 +735,7 @@ Locale::region: pub fn region(&self) -> Option<&str>
 Locale::script: pub fn script(&self) -> Option<&str>
 Locale::tag: pub fn tag(&self) -> &str
 LockedMemory: pub use framebind_text::LockedMemory
+MAX_CLOSE_WAIT_MS: pub const MAX_CLOSE_WAIT_MS: u32 = 2_000
 MAX_DEVICE_TEXT_BYTES: pub const MAX_DEVICE_TEXT_BYTES: usize = 128
 MAX_DP: pub use framebind_layout::MAX_DP
 MAX_FOCUS_RING_DP: pub const MAX_FOCUS_RING_DP: f32 = 8.0
@@ -739,8 +747,6 @@ MAX_LOCALE_TAG_BYTES: pub const MAX_LOCALE_TAG_BYTES: usize = 64
 MAX_PAINTER_IMAGES: pub const MAX_PAINTER_IMAGES: usize = 64
 MAX_PAINTER_TEXTS: pub const MAX_PAINTER_TEXTS: usize = 256
 MAX_PAINTER_TEXT_CHARS: pub const MAX_PAINTER_TEXT_CHARS: usize = 4096
-MAX_PATH_POINTS: pub const MAX_PATH_POINTS: usize = 4096
-MAX_PATH_VERBS: pub const MAX_PATH_VERBS: usize = 1024
 MAX_POLYLINE_POINTS: pub const MAX_POLYLINE_POINTS: usize = 4096
 MAX_SHARE_TEXT_BYTES: pub const MAX_SHARE_TEXT_BYTES: usize = 65_536
 MAX_SIDE_BUTTONS: pub const MAX_SIDE_BUTTONS: usize = 3
@@ -807,18 +813,6 @@ PanPhase::Cancel: Cancel
 PanPhase::End: End
 PanPhase::Start: Start
 PanPhase::Update: Update
-Path: #[derive(Clone, PartialEq)] #[non_exhaustive] pub struct Path { .. }
-Path: impl Default for Path
-Path: impl Drop for Path
-Path: impl fmt::Debug for Path
-Path::bounds: pub fn bounds(&self) -> Option<PaintRect>
-Path::close: pub fn close(&mut self) -> &mut Path
-Path::cubic_to: pub fn cubic_to(&mut self, control1: (f32, f32), control2: (f32, f32), to: (f32, f32)) -> &mut Path
-Path::is_cut: pub fn is_cut(&self) -> bool
-Path::line_to: pub fn line_to(&mut self, to: (f32, f32)) -> &mut Path
-Path::move_to: pub fn move_to(&mut self, to: (f32, f32)) -> &mut Path
-Path::new: pub const fn new() -> Path
-Path::quad_to: pub fn quad_to(&mut self, control: (f32, f32), to: (f32, f32)) -> &mut Path
 PlatformRequest: #[derive(Clone, PartialEq)] pub enum PlatformRequest
 PlatformRequest: impl fmt::Debug for PlatformRequest
 PlatformRequest::ClearClipboard: ClearClipboard { serial: u64 }
@@ -1201,6 +1195,7 @@ memo: pub fn memo<T: PartialEq + 'static>(f: impl Fn() -> T + 'static) -> Memo<T
 move_focus: pub fn move_focus(to: FocusTo)
 move_focus_or_else: pub fn move_focus_or_else(to: FocusTo, otherwise: impl FnOnce() + 'static)
 on_cleanup: pub fn on_cleanup(f: impl FnOnce() + 'static)
+on_window_close: pub fn on_window_close(handler: impl FnOnce(CloseHold) + 'static)
 open_app_settings: pub fn open_app_settings() -> Result<(), ActionError>
 open_url: pub fn open_url(url: &str) -> Result<(), ActionError>
 plugin: pub mod plugin
@@ -1420,6 +1415,7 @@ App::autofill: pub fn autofill(&mut self, id: AutofillId, text: &str) -> bool
 App::autofill_fields: pub fn autofill_fields(&mut self, out: &mut Vec<AutofillField>)
 App::back: pub fn back(&mut self, e: BackEvent) -> bool
 App::can_go_back: pub fn can_go_back(&self) -> bool
+App::capture_hiding: pub fn capture_hiding(&self) -> CaptureHiding
 App::clear_text_caches: pub fn clear_text_caches(&mut self)
 App::confirm_copy: pub fn confirm_copy(&mut self, serial: u64) -> bool
 App::cursor: pub fn cursor(&self) -> Cursor
@@ -1472,7 +1468,6 @@ App::set_reduce_transparency: pub fn set_reduce_transparency(&mut self, on: bool
 App::set_safe_area: pub fn set_safe_area(&mut self, area: Edges)
 App::set_screen_captured: pub fn set_screen_captured(&mut self, captured: bool)
 App::set_secret_copies: pub fn set_secret_copies(&mut self, taken: bool)
-App::set_secrets_hidden: pub fn set_secrets_hidden(&mut self, hidden: bool)
 App::set_system_accent: pub fn set_system_accent(&mut self, accent: Option<SystemAccent>)
 App::set_toolkit_name: pub fn set_toolkit_name(&mut self, name: &'static str)
 App::set_wake: pub fn set_wake(&mut self, wake: Arc<dyn Fn() + Send + Sync>)
@@ -1488,6 +1483,7 @@ App::take_requests: pub fn take_requests(&mut self) -> Vec<PlatformRequest>
 App::take_window_requests: pub fn take_window_requests(&mut self) -> Vec<WindowRequest>
 App::text_painter_mut: pub fn text_painter_mut(&mut self) -> &mut TextPainter
 App::ticker_wake_due: pub fn ticker_wake_due(&self, now_ns: i64) -> bool
+App::window_closes: pub fn window_closes(&mut self)
 App::wipe_sensitive: pub fn wipe_sensitive(&mut self)
 App::wipe_text: pub fn wipe_text(&mut self)
 Scene: pub use framebind_render::scene::Scene

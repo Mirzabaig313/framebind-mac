@@ -1,6 +1,3 @@
-//! `build` through the fake system: the steps' order, the Gradle line, the ABIs and every exit
-//! code.
-
 use std::path::{Path, PathBuf};
 
 use super::{bad_lines, build, debug_key};
@@ -12,19 +9,17 @@ use crate::system::fake::{FakeSystem, RunMode};
 use crate::system::{BATCH_SPECIAL_CHARACTERS, Captured, Invocation, Os};
 use crate::tools::{batch_name, exe_name};
 
+const LOCATE: [&str; 4] = ["locate-project", "--workspace", "--message-format", "plain"];
 const SERIAL: &str = "R5CT";
 const PKGID: [&str; 4] = ["pkgid", "--locked", "--offline", "framebind-android"];
 
-/// The Gradle line `scripts/build-android-test.sh` expects of its release build
-/// (`release --abi x86_64 --allow-screenshots`), less the script's `-p <root>`.
+/// What `scripts/build-android-test.sh` expects of its release build, without `-p <root>`.
 const SCRIPT_RELEASE_LINE: [&str; 3] = [
     "-Pframebind.allowScreenshots=true",
     "-Pframebind.abis=x86_64",
     "assembleRelease",
 ];
 
-/// An app at `/work/hello` (Windows: `C:\work\hello`, the current folder) with every tool,
-/// its lock, and the plugin line at the tool's version.
 pub(crate) struct Machine {
     pub(crate) os: Os,
     pub(crate) fake: FakeSystem,
@@ -39,8 +34,7 @@ impl Machine {
             Os::Windows => (r"C:\work\hello", r"C:\sdk", r"C:\Users\me\.cargo\bin"),
             _ => ("/work/hello", "/sdk", "/home/me/.cargo/bin"),
         };
-        // The app's folder as the code under test prints it: each part joined by the separator of
-        // the machine the tests run on.
+        // With this machine's separators, as the tool prints it.
         let app: PathBuf = Path::new(app).components().collect();
         let sdk = PathBuf::from(sdk);
         let cargo = Path::new(cargo_bin).join(exe_name(os, "cargo"));
@@ -136,6 +130,16 @@ impl Machine {
             .replace_answer(&cargo, arguments, Captured::exited(code, "", ""));
     }
 
+    /// Cargo names the app's own folder as the workspace.
+    fn answer_locate(&mut self) {
+        let cargo = self.text(&self.cargo);
+        self.fake.answer(
+            &cargo,
+            &LOCATE,
+            Captured::exited(0, "/work/hello/Cargo.toml\n", ""),
+        );
+    }
+
     pub(crate) fn answer_gradle(&mut self, arguments: &[&str], code: i32) {
         let gradlew = self.text(&self.gradlew());
         self.fake
@@ -152,12 +156,10 @@ impl Machine {
         build(options, false, &self.fake)
     }
 
-    /// Each run's program file name and arguments, in order.
     pub(crate) fn runs(&self) -> Vec<(String, Vec<String>)> {
         self.fake.invocations().iter().map(described).collect()
     }
 
-    /// The streamed run of the Gradle wrapper.
     fn gradle_run(&self) -> Option<Invocation> {
         self.fake
             .recorded()
@@ -215,7 +217,7 @@ fn a_debug_certificate_is_found_wherever_it_lies() {
         (&b"\x06\x03\x55\x04\x03\x0c\x0dAndroid Debug"[..], true),
         (&b"\x06\x03\x55\x04\x03\x13\x0dAndroid Debug"[..], true),
         (&b"\x06\x03\x55\x04\x03\x0c\x0aExample Co"[..], false),
-        // The words alone, in a text of the app, are no certificate.
+        // The name alone is no certificate.
         (&b"Android Debug"[..], false),
     ] {
         for before in [0, MAX_PIECE_BYTES - 10, MAX_PIECE_BYTES] {
@@ -397,18 +399,21 @@ fn a_failed_adb_devices_is_a_step_failure() {
 fn no_lock_makes_one_first() {
     let mut machine = Machine::new(Os::Linux);
     machine.fake.remove(Path::new("/work/hello/Cargo.lock"));
+    machine.answer_locate();
     machine.answer_cargo(&["generate-lockfile"], 0);
     machine.answer_gradle(&["-Pframebind.abis=arm64-v8a", "assembleDebug"], 0);
     assert!(machine.build(&BuildOptions::default()).is_ok());
     let runs = machine.runs();
-    assert_eq!(runs[0].1, ["generate-lockfile"]);
-    assert_eq!(runs[1].1, ["fetch", "--locked"]);
+    assert_eq!(runs[0].1, LOCATE);
+    assert_eq!(runs[1].1, ["generate-lockfile"]);
+    assert_eq!(runs[2].1, ["fetch", "--locked"]);
 }
 
 #[test]
 fn a_failed_lockfile_is_a_step_failure() {
     let mut machine = Machine::new(Os::Linux);
     machine.fake.remove(Path::new("/work/hello/Cargo.lock"));
+    machine.answer_locate();
     machine.answer_cargo(&["generate-lockfile"], 101);
     assert_failure(
         machine.build(&BuildOptions::default()),
@@ -416,7 +421,7 @@ fn a_failed_lockfile_is_a_step_failure() {
         "cargo generate-lockfile failed in the folder app.rust.workspace names; its error is \
          above",
     );
-    assert_eq!(machine.runs().len(), 1);
+    assert_eq!(machine.runs().len(), 2);
 }
 
 #[test]

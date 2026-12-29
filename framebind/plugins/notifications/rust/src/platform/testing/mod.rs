@@ -1,15 +1,17 @@
 //! For the tests of a half written in Rust: an engine whose clock only the test moves, a
 //! [`LatePost`] of the test's own, and the checks that every half runs over a fake of its system
-//! ([`check_random_orders`]). It is [outside the version promise](framebind_core#what-is-promised).
+//! ([`check_random_orders`]). It is
+//! [outside the version promise](framebind_core#what-is-promised).
 //!
-//! A half's own tests hold its surface to each method's docs. The random orders then hold the
-//! surface and the engine together to what an app relies on: nothing that was posted before a clear
-//! or a remove is left, and nothing that was shown after it is taken away.
+//! A half's own tests hold its surface to each method's docs. The random orders hold the surface
+//! and the engine together to what an app relies on: nothing that was posted before a clear or a
+//! remove is left, and nothing that was shown after it is taken away.
 
 mod orders;
 
 use std::sync::PoisonError;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::thread::ThreadId;
 use std::time::{Duration, Instant};
 
 pub use orders::{TestSystem, check_random_orders};
@@ -17,14 +19,14 @@ pub use orders::{TestSystem, check_random_orders};
 use super::surface::Landing;
 use super::{LatePost, NoticeEngine, NoticeSurface, TapSink};
 
-/// A hang guard only.
+/// Only stops a hang.
 const HANG_GUARD: Duration = Duration::from_secs(10);
 
 /// How often [`run_until_idle`] looks.
 const LOOK: Duration = Duration::from_micros(100);
 
-/// An engine whose clock stands still until [`pass_time`] moves it. Every wait of it is one for
-/// that clock: a surface that does not return is given up on once 5 s of it passed.
+/// An engine whose clock stands still until [`pass_time`] moves it. A surface that does not return
+/// is given up on once 5 s of that clock passed.
 ///
 /// For the tests of a half, [outside the version promise](framebind_core#what-is-promised).
 pub fn engine_with_held_clock<S: NoticeSurface>(
@@ -35,8 +37,8 @@ pub fn engine_with_held_clock<S: NoticeSurface>(
     engine
 }
 
-/// Moves the held clock of `engine` and has every wait look at it. The engine's threads do then
-/// what is due; this waits for none of it.
+/// Moves the held clock of `engine` and has every wait look at it. The engine's threads then do
+/// what is due; this does not wait for them.
 ///
 /// For the tests of a half, [outside the version promise](framebind_core#what-is-promised).
 ///
@@ -63,6 +65,17 @@ pub fn pass_time<S: NoticeSurface>(engine: &NoticeEngine<S>, millis: u32) {
 pub fn run_until_idle<S: NoticeSurface>(
     engine: &NoticeEngine<S>,
     step_ms: u32,
+    before_step: impl FnMut(),
+) {
+    run_until_idle_beside(engine, step_ms, || false, before_step);
+}
+
+/// [`run_until_idle`] that has time pass also while a method of the surface runs and `is_hanging`: it
+/// waits for that time.
+fn run_until_idle_beside<S: NoticeSurface>(
+    engine: &NoticeEngine<S>,
+    step_ms: u32,
+    is_hanging: impl Fn() -> bool,
     mut before_step: impl FnMut(),
 ) {
     let start = Instant::now();
@@ -76,11 +89,34 @@ pub fn run_until_idle<S: NoticeSurface>(
         }
         assert!(start.elapsed() < HANG_GUARD, "the engine is never idle");
         std::thread::sleep(LOOK);
-        if !is_working {
+        if !is_working || is_hanging() {
             before_step();
             pass_time(engine, step_ms);
         }
     }
+}
+
+/// What a call that does not go on waits for.
+enum Awaited {
+    /// A method of the surface, which runs or hangs.
+    Method,
+    Time,
+}
+
+/// What the call on `caller` waits for; `None` while it, or the pace thread that removes ahead of it,
+/// has something to do or has not seen the time that it is.
+fn awaited<S: NoticeSurface>(engine: &NoticeEngine<S>, caller: ThreadId) -> Option<Awaited> {
+    let state = engine.shared.lock();
+    let concerned = 1 + usize::from(state.is_pace_removing);
+    if !state.clock.has_waiting(caller) || state.clock.count_waiting() < concerned {
+        return None;
+    }
+    let is_method_awaited = state.jobs.iter().any(|job| !job.is_given_up);
+    Some(if is_method_awaited {
+        Awaited::Method
+    } else {
+        Awaited::Time
+    })
 }
 
 /// What became of a [`LatePost`] that a surface was given.
@@ -89,7 +125,7 @@ pub fn run_until_idle<S: NoticeSurface>(
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum LateEnd {
-    /// The surface told that the post landed.
+    /// The surface said that the post landed.
     Landed,
     /// The value dropped, after `Landed` too.
     Dropped,

@@ -118,7 +118,7 @@ Today one `App` draws into one window: an activity window on Android, a `UIWindo
 | Splash screen | 2 | **Not planned** | platform host | all | W/L | No document mentions it; the page colour shows before the first frame on Apple |
 | Application lifecycle events | 7 | **Partial** | core, platform host | all | W/L | `Env::foreground` from both hosts (`framebind_host_foreground` on Apple); R-CORE-26 plans inactive and hidden states. No quit or reopen event |
 | Close request with veto | 6 | **Not planned** | core, platform host | all | W/L | `BuildCx::on_back` and `App::back` handle Back, not a window close. No document mentions it |
-| Session end | 3 | **Partial** | platform host | all | W/L | On Windows a log-off, a shutdown or a restart closes the plugins, with a bounded wait for their platform halves (`WM_ENDSESSION`, `crates/framebind-windows/src/window/state.rs`). An app is not told and cannot refuse or save |
+| Session end | 3 | **Partial** | platform host | all | W/L | On Windows a log-off, a shutdown or a restart moves the app to the background, gives it its last call (`on_window_close`) and closes the plugins, each with a bounded wait (`WM_ENDSESSION`, `crates/framebind-windows/src/window/state.rs`). An app can save, and it cannot refuse ([D-DESKTOP-10](decisions.md#d-desktop-10)) |
 
 ### 3.2 Menus and commands
 
@@ -395,7 +395,7 @@ The accessibility tree is AccessKit's and platform-neutral (`framebind-core/src/
 | Accessible text | 3 | **Partial** | core | all | no | Text runs per line for fields; caret and selection not exposed in full |
 | Keyboard-only operation | 5 | **Partial** | core, widgets | all | no | Tab, arrows, Enter, Space, the context-menu key, and a text field's menu by arrows, Return and Escape; every built-in widget is reachable by keys (component contract) |
 | OS text size | 1 | **Partial** | core, platform host | all | W/L | `Env::font_scale` from both hosts; Windows and Linux must read the OS text-size setting |
-| Reduced motion | 1 | **Partial** | core, platform host | all | W/L | `Env::reduce_motion` from the Android host, read by the dialog; the Apple host does not send it (D-IOS-12, R-CORE-6) |
+| Reduced motion | 1 | **Partial** | core, platform host | all | W/L | `Env::reduce_motion` from the Android and Apple hosts, read by the dialog (D-IOS-12, R-CORE-6) |
 | Accessibility checks in tests | 1 | **Partial** | tooling | all | no | `framebind-test` finders over the accessibility tree; tree checks with `accesskit_consumer`; no rule checker |
 
 ### 3.12 Internationalisation

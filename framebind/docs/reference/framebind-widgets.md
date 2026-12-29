@@ -838,6 +838,10 @@ impl Flex {
     pub fn justify(self, j: Justify) -> Self
     pub fn wrap(self) -> Self
     pub fn grow(self, g: f32) -> Self
+    pub fn width(self, dp: f32) -> Self
+    pub fn min_width(self, dp: f32) -> Self
+    pub fn max_width(self, dp: f32) -> Self
+    pub fn centered(self, max_width: f32) -> Self
     pub fn aspect_ratio(self, ratio: f32) -> Self
     pub fn background(self, role: ColorRole) -> Self
     pub fn radius(self, dp: f32) -> Self
@@ -858,6 +862,10 @@ impl Flex {
 | `Flex::justify` | `Justify::Start` | Main-axis distribution of the children. |
 | `Flex::wrap` | no wrap | A row's children wrap onto further lines (see below). Does nothing on a column. |
 | `Flex::grow` | 0 | Share of the parent's free space this box takes on the parent's main axis. |
+| `Flex::width` | by the content and the parent | The box's width in dp, padding included. Here and in the next three a value that is negative or not finite sets no width. |
+| `Flex::min_width` | none | The least width in dp. It wins over a smaller `max_width`. |
+| `Flex::max_width` | none | The largest width in dp. In a wider column the box stays at the left edge. |
+| `Flex::centered` | off | For a page of text in a wide window: the box fills the column around it up to `max_width` dp and stands in the middle of a wider one. It sets `width` and `max_width`. |
 | `Flex::aspect_ratio` | none | Sizes the box by `ratio`, its width over its height: the side the layout sets (the width a column stretches it to, the width a row grows it to) gives the other. The box is not stretched across its parent; that side follows the ratio too. A ratio that is not finite or not above 0 is ignored. The rules: `LayoutStyle::aspect_ratio` in [`framebind-layout.md`](framebind-layout.md#aspect-ratio). |
 | `Flex::background` | none | Fills the box with a theme colour. |
 | `Flex::material` | none | Makes the box of what the look makes a `MaterialRole` of (`Bar`, `Floating`, `Sheet` or `Card`): a solid fill, or a glass's `fallback` fill with its `border`. It replaces `background` and follows a look or display-setting change with no rebuild. |
@@ -1714,7 +1722,7 @@ let note = text_field(s.note).placeholder("Note").multiline(3, Some(8));
 | In a capture | While `Env::secrets_hidden` is true (an iPhone's screen is recorded, mirrored or shared) a shown secret is masked, the eye is dimmed (`OnSurfaceMuted`) and reveals nothing, and the secret stays masked afterwards. `TextField::reveal_blocked_text(reason)` is the app's reason: a press on the eye shows it under the box, in the error line's place, in `OnSurfaceMuted`, and announces it. Without it the eye is disabled. |
 | Keyboard | Told `InputKind::Secret { revealed }` on each change, so it switches layout. No capitals. No suggestions. |
 | Re-masking | A shown secret masks again when the focus leaves the field (to anything but its box or eye), when a press lands outside the field, its eye, handles and menu (`Env.press`), and when the app goes to the background (`Env.foreground`). |
-| Copy | A masked secret never copies. Where the platform takes no such copy (`Env::secret_copies`: the Mac, and GNOME on Linux) the menu of a revealed one has no Copy either. A revealed one copies as sensitive: Android keeps it out of clipboard previews, and the platform clears it after 60 s. With `allow_copy(false)` it never copies, revealed or not, and the menu offers no Copy. |
+| Copy | A masked secret never copies. Where the platform takes no such copy (`Env::secret_copies`: the Mac, GNOME on Linux, and Android 11 and 12) the menu of a revealed one has no Copy either. A revealed one copies as sensitive: Android keeps it out of clipboard previews, and the platform clears it after 60 s. With `allow_copy(false)` it never copies, revealed or not, and the menu offers no Copy. |
 | Disabled | `TextField::enabled` with a false value: the secret stays masked (a shown secret masks again as the focus leaves), and the eye is disabled too (no tap, no pressed look, a disabled node). |
 | Cut | Never, masked or revealed. The menu does not offer it. Same for a plain field over a secret buffer. |
 | Word select | A double tap, long press or right click on a masked secret selects all of it, so the selection does not show where its spaces are. |
@@ -2600,6 +2608,8 @@ Layout and behaviour:
 - A gesture the host never ends is dropped at the next touch or when the app goes to the
   background. A held gesture with no event for 5 s springs back.
 - On the root screen every back event goes to the platform.
+- On Windows, Linux and the Mac, an Escape that nothing takes is Back while no text field has the
+  focus.
 
 Limit: the 90% scale-down of predictive back is not drawn: the navigator binds no scale
 (`Transform::scale` exists). The top screen only shifts.
@@ -2761,7 +2771,7 @@ required because there is no visible text: it is the accessible name.
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `IconButton::variant` | `ButtonVariant::Plain` (no container) | Colours as for `Button`: the icon takes the label colour of the variant. |
+| `IconButton::variant` | `ButtonVariant::Plain` (no container) | Colours as for `Button`, a tonal or danger button's border among them: the icon takes the label colour of the variant. |
 | `IconButton::on_tap` | none | Called on a press end, an accessibility click, or Enter or Space, while enabled. |
 | `IconButton::enabled` | always enabled | Enabled while the value (a `Signal<bool>` or a `Memo<bool>`) is true. As `Button::enabled`, the value goes to `BuildCx::bind_enabled`: disabled, it is drawn at opacity 0.38, a touch neither taps nor shows the press colour, Enter and Space go to the system, an accessibility click is refused, and it is out of the focus order. Changing the value rebuilds nothing. |
 | `IconButton::toggled` | not a toggle | For a button that switches something on and off: accessibility services read it as pressed while the closure reads true. Nothing changes on screen. |
@@ -3055,7 +3065,8 @@ While it is open:
 - The keyboard focus moves into the card and cannot leave it.
 - Accessibility services read only the dialog, named by its title, which is announced
   politely each time it opens.
-- Back is the dialog's, dismissible or not, so it never reaches the screen behind.
+- Back is the dialog's, dismissible or not, so it never reaches the screen behind. On Windows,
+  Linux and the Mac, Escape is Back while no text field has the focus.
 
 **Motion.** With `DialogMotion::Platform`, the default, the dialog fades and slides in and out as
 Android's Material dialog does (`Animation.Material.Dialog`: `popup_enter_material.xml` and

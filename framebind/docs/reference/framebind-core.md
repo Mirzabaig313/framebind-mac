@@ -106,7 +106,7 @@ pub fn with_host_values<V: View>(text: TextPainter, values: HostValues, root: im
 | --- | --- |
 | Surface size or density known or changed | `set_viewport(width_px, height_px, scale)` |
 | New surface (starts blank) | `repaint_all()` |
-| Platform settings, at start and on change | `set_system_dark`, `set_font_scale`, `set_font_weight_adjustment`, `set_safe_area`, `set_power_saving`, `set_reduce_motion`, `set_reduce_transparency`, `set_increase_contrast`, `set_window_active`, `set_window_focused`, `set_screen_captured`, `set_secrets_hidden`, `set_backdrop_blur_available`, `set_density`, `set_foreground`, `set_active`, `set_locale`, `set_system_accent` |
+| Platform settings, at start and on change | `set_system_dark`, `set_font_scale`, `set_font_weight_adjustment`, `set_safe_area`, `set_power_saving`, `set_reduce_motion`, `set_reduce_transparency`, `set_increase_contrast`, `set_window_active`, `set_window_focused`, `set_screen_captured`, `set_backdrop_blur_available`, `set_density`, `set_foreground`, `set_active`, `set_locale`, `set_system_accent` |
 | A host that knows the soft keyboard, on each inset change after `set_safe_area` | `set_keyboard_inset(dp)`, 0 when the keyboard goes |
 | A host that runs flings with its platform's scroller | `set_fling_config` at start and on change; before each `frame`, `report_fling` once per running fling; `drop_host_flings()` when the density changes ([Flings run by the host](#flings-run-by-the-host)) |
 | Each pointer event | `pointer(e)`; schedule a frame when it returns true |
@@ -153,7 +153,7 @@ Lays out what changed and paints. Returns `None` when nothing is dirty, the poin
 #### `FrameOutput`
 
 ```rust
-pub struct FrameOutput { pub scene: Scene, pub clear: Rgba, pub wants_next: bool, pub effects_capped: bool }
+pub struct FrameOutput { pub scene: Scene, pub clear: Rgba, pub wants_next: bool, pub effects_capped: bool, pub hides_secrets: bool }
 ```
 
 | Field | Meaning |
@@ -162,6 +162,7 @@ pub struct FrameOutput { pub scene: Scene, pub clear: Rgba, pub wants_next: bool
 | `clear` | The root element's background, or white (black when `Env::dark`) without one. The scene is told it before the paint (`Scene::set_clear_color`), so a background in exactly this colour with nothing drawn under it is no quad, unless the element is [darkened](#visual) (a darkened background is not the clear colour on screen, so it is kept): clear the surface to this colour. |
 | `wants_next` | Another frame is wanted: an animation runs, a timer is due within a frame, something changed while painting, or this frame's layout was cut off and the next one goes on with it (`effects_capped`). A finger resting on the screen wants none, and neither does a press waiting to show inside a scrollable: `next_deadline_ns` gives the end of its delay. |
 | `effects_capped` | A flush since the previous drawn frame stopped at its 32-round cap and its leftover work was dropped, or this frame's layout kept moving frame signals after 3 rounds. The next frame goes on with such a layout (`wants_next` is true), for at most 8 frames in a row while nothing else changes the layout (a layout that reads `frame_time` changes in each of them, and they count all the same); each one cut off sets this again, and after them the layout rests as last painted. Log it. |
+| `hides_secrets` | The secrets were left out of `scene` for a capture. A host keeps the number of the last frame that did not leave them out: until a later one is shown, the screen may show a secret. |
 
 #### `App::next_deadline_ns`
 
@@ -199,7 +200,7 @@ pub fn set_increase_contrast(&mut self, on: bool)
 pub fn set_window_active(&mut self, active: bool)
 pub fn set_window_focused(&mut self, focused: bool)
 pub fn set_screen_captured(&mut self, captured: bool)
-pub fn set_secrets_hidden(&mut self, hidden: bool)
+pub fn capture_hiding(&self) -> CaptureHiding
 pub fn set_backdrop_blur_available(&mut self, available: bool)
 pub fn set_secret_copies(&mut self, taken: bool)
 pub fn set_caret_handle(&mut self, shown: bool)
@@ -233,10 +234,10 @@ pub fn drop_host_flings(&mut self)
 | `set_increase_contrast` | True while the user asked for stronger contrast; writes `Env::increase_contrast` on change. | — |
 | `set_window_active` | False while another window or another app is in front, on a desktop system that draws inactive windows apart; writes `Env::window_active` on change. | — |
 | `set_window_focused` | False while the app's window has not the keyboard, behind a sheet or a panel too, on a desktop system that draws the controls of such a window apart; writes `Env::window_focused` on change. | — |
-| `set_screen_captured` | Whether the system says that the screen is recorded, mirrored or shared; writes `Env::screen_captured` on change. It hides nothing by itself. | — |
-| `set_secrets_hidden` | Whether secrets are hidden for a capture; writes `Env::secrets_hidden` on change. No frame made after the call holds a secret while it is true, also when the app's code panics on hearing of it. Called before `set_screen_captured`. | — |
+| `set_screen_captured` | Whether the system says that the screen is recorded, mirrored or shared; writes `Env::secrets_hidden` and `Env::screen_captured` on change. While it is true and the app did not choose `CaptureHiding::Nothing` before, no frame made after the call holds a secret, also when the app's code panics on hearing of it. | — |
+| `capture_hiding` | What the app hides in a capture now: `Env::hide_in_capture`, or `Secrets` when the app chose `Nothing` during a capture that hides something. It can change in every call that runs the app's code, so a host with a cover asks again after each frame. | — |
 | `set_backdrop_blur_available` | False while the platform says that it blurs nothing on this device; writes `Env::backdrop_blur_available` on change. No host of the framework calls it. | — |
-| `set_secret_copies` | False from a host that drops the copy of a shown secret (the Mac, Catalyst, the simulators, GNOME on Linux); writes `Env::secret_copies` on change. Said once, before the first frame; a host that says nothing takes such copies. | — |
+| `set_secret_copies` | False from a host that drops the copy of a shown secret (the Mac, Catalyst, the simulators, GNOME on Linux, Android 11 and 12); writes `Env::secret_copies` on change. Said once, before the first frame; a host that says nothing takes such copies. | — |
 | `set_caret_handle` | False from a host whose platform shows no handle under a plain caret (the Apple host); writes `Env::caret_handle` on change. Said once, before the first frame; a host that says nothing has the handle. | — |
 | `set_density` | `Density::Touch` for fingers, `Density::Compact` for a window used with a mouse or a trackpad; writes `Env::density` on change. Not the display scale: that is `Env::scale`, set by `set_viewport`. | — |
 | `set_color_emoji` | Whether emoji draw in colour; writes `Env::color_emoji` (`Some(color)`) on change. | — |
@@ -338,6 +339,19 @@ The next frame lays out the lock screen from empty caches and a cleared atlas; t
 
 - **What does not work.** A change that keeps the vault screen in the tree for a while: `Navigator::push` keeps the screen below on its stack and draws it while the lock screen slides in, and any animated change does the same, so the frames after the wipe lay the vault's text out again. A navigator reset without animation (`Navigator::reset`) is planned in roadmap R-CORE-8; today, switch the root.
 
+### `on_window_close`
+
+```rust
+pub const MAX_CLOSE_WAIT_MS: u32 = 2_000;
+pub fn on_window_close(handler: impl FnOnce(CloseHold) + 'static)
+pub struct CloseHold { .. }    // Debug, Drop
+pub fn window_closes(&mut self)    // App, for hosts
+```
+
+Runs `handler` once when the window of a Mac, Linux or Windows app is about to close, after `Env::foreground` turned false and before the plugins close. The program waits while a `CloseHold` exists, up to `MAX_CLOSE_WAIT_MS` for all of them together, and meanwhile delivers the results of `spawn`, of `ui_channel`s and of plugin calls. No timer and no frame runs. The handler runs on the UI thread with no limit, so it only starts work. It belongs to the scope it is called in. On a phone it never runs. A panic of the app's code ends the program on Linux and Windows without it. The recipe is in [the building guide](../guides/building-an-app.md#language-lifecycle-and-the-system-accent).
+
+`App::window_closes` is the host's call. A second one does nothing. It raises the first panic of a handler again once the wait is over.
+
 ### Host values: `app_folders`, `device_info`, `app_version`
 
 ```rust
@@ -355,6 +369,7 @@ impl HostValues {
     pub fn with_app_version(self, version: AppVersion) -> HostValues
     pub fn with_locale(self, locale: Locale) -> HostValues
     pub fn with_system_accent(self, accent: SystemAccent) -> HostValues
+    pub fn with_capture_hiding(self, hiding: CaptureHiding) -> HostValues
     pub fn folders(&self) -> Option<&AppFolders>
     pub fn locale(&self) -> Option<Locale>
     pub fn system_accent(&self) -> Option<SystemAccent>
@@ -395,7 +410,7 @@ What the host knows when it starts: the app's folders, the device and the app's 
 - **The folders.** `files()` is kept until the app is uninstalled and is part of a platform backup when the app allows backups; `cache()` may be deleted by the system when space is short; `no_backup()` is as `files()` and left out of automatic backup, where the platform has one: on Linux and Windows it is only a folder of its own. The host reads them at every start, since a platform may move them: keep paths relative to a folder. `std::fs` does the rest. Every file under them is plaintext at rest, inside the platform's own storage encryption only. `AppFolders` is `Send`, so a worker thread takes a clone.
 - **The device.** The texts are the host's data: the OS name is what the host writes, not a name this crate defines. A maker and a model identify a class of device, so an app that sends them anywhere shares that.
 - **`Debug`** prints each path's and each text's length, the level and the build number, never a path or a text.
-- **Two start values.** `with_locale` and `with_system_accent` give [`Env::locale`](#env) and `Env::system_accent` their values before the root's build, so the first build reads them; no reader function answers them. A host reads them back from the values with `locale()` and `system_accent()` (`None` when unset), so the value it keeps to tell a change starts at the app's. `with_system_accent` leaves out an accent with either alpha below 255, as `App::set_system_accent` refuses it.
+- **Three start values.** `with_locale`, `with_system_accent` and `with_capture_hiding` give [`Env::locale`](#env), `Env::system_accent` and `Env::hide_in_capture` their values before the root's build, so the first build reads them; no reader function answers them. `with_capture_hiding` is set from `AppConfig::hide_in_capture`. A host reads the first two back from the values with `locale()` and `system_accent()` (`None` when unset), so the value it keeps to tell a change starts at the app's. `with_system_accent` leaves out an accent with either alpha below 255, as `App::set_system_accent` refuses it.
 
 ## 3. Host state: `Env`
 
@@ -419,7 +434,7 @@ Values the platform sets through the `App`. Each field is a `Signal`: read it in
 | `color_emoji` | `Signal<Option<bool>>` | `None` | `App::set_color_emoji` | `None` until the platform drew an emoji; then false when one had neither colour nor outline. |
 | `power_saving` | `Signal<bool>` | false | `App::set_power_saving` | Use less: battery saver or a low-memory device. Widgets animate at a lower rate or not at all, and never change what they show or mean. |
 | `reduce_motion` | `Signal<bool>` | false | kept by core | Animations are reduced: `reduce_motion_override.unwrap_or(system_reduce_motion)`, kept as `dark` is. A widget that animates its own appearance shows and hides at once while it is true, and never changes what it shows or means; read it untracked where an animation starts. The dialog and the segmented control read it today. |
-| `system_reduce_motion` | `Signal<bool>` | false | `App::set_reduce_motion` | The platform's setting: on Android, the animator duration scale is 0, which "Remove animations" sets. |
+| `system_reduce_motion` | `Signal<bool>` | false | `App::set_reduce_motion` | The platform's setting: on Android, the animator duration scale is 0, which "Remove animations" sets; on an iPhone and a Mac, Reduce Motion. |
 | `reduce_motion_override` | `Signal<Option<bool>>` | `None` | the app | The app's own choice, for example from a settings switch; `None` follows the system. |
 | `glass_level` | `Signal<GlassLevel>` | `GlassLevel::DEFAULT` | kept by core | How tinted glass is drawn, from clear to tinted, for a look to read ([`GlassLevel`](#glasslevel)): always `glass_level_override.unwrap_or(GlassLevel::DEFAULT)`. A direct write is undone at the next flush; an override equal to the level writes nothing and asks for no frame. No host sets a system value for it. |
 | `glass_level_override` | `Signal<Option<GlassLevel>>` | `None` | the app | The app's own glass level, for example from a settings slider through `GlassLevel::from_fraction`; `None` is the default level. Write it only when it changes: an equal write asks for no frame but reruns the effect that keeps the level (no heap operation). |
@@ -429,7 +444,8 @@ Values the platform sets through the `App`. Each field is a `Signal`: read it in
 | `window_active` | `Signal<bool>` | true | `App::set_window_active` | The app's window is the one the user works in. While it is false a look that follows such a system draws its glass without the lens and the light, and its controls as while `window_focused` is false. It is apart from `lifecycle`: an inactive window is shown. |
 | `window_focused` | `Signal<bool>` | true | `App::set_window_focused` | The app's window has the keyboard: on a Mac, it is the key window. Behind a sheet or a panel it is false while `window_active` stays true; an inactive window has no keyboard, whatever this says. A look that follows such a system then draws its controls without the accent, and a text field hides its caret and its focus border. |
 | `screen_captured` | `Signal<bool>` | false | `App::set_screen_captured` | The system says that the screen is recorded, mirrored or shared (an iPhone, Mac Catalyst). It can be late, and misses some captures. |
-| `secrets_hidden` | `Signal<bool>` | false | `App::set_secrets_hidden` | Secrets are not drawn now: the screen is captured and the app did not choose `CaptureHiding::Nothing`. For a line of the app's own that says why. |
+| `secrets_hidden` | `Signal<bool>` | false | `App::set_screen_captured`, and a new `hide_in_capture` | Secrets are not drawn now: the screen is captured and `CaptureHiding::Nothing` does not hold. For a line of the app's own that says why. A write of the app's is undone in the same call and reveals nothing. |
+| `hide_in_capture` | `Signal<CaptureHiding>` | `AppConfig::hide_in_capture`, else `Secrets` | the app | What the app hides while the screen is captured: its secrets, all of itself (`App`) or `Nothing`. The app writes it, for example from a setting. It holds from the next frame on. `Nothing` waits for the end of a capture that hides something. Only an iPhone uses it ([D-IOS-25](../decisions.md#d-ios-25)). |
 | `backdrop_blur_available` | `Signal<bool>` | true | `App::set_backdrop_blur_available` | The platform blurs what lies behind a surface on this device now. A look draws opaque surfaces in place of its glass while it is false. No host of the framework sets it: the framework's glass blurs in the app's own frame and does not use the system's blur, and phone makers switch that off on phones that can draw this glass. |
 | `secret_copies` | `Signal<bool>` | true | `App::set_secret_copies` | The platform's clipboard takes the copy of a shown secret. A text field offers no Copy of one while it is false. |
 | `caret_handle` | `Signal<bool>` | true | `App::set_caret_handle` | A text field shows a round handle under its caret after a tap. The two handles of a finger's selection show either way. |
@@ -1369,7 +1385,7 @@ Asks for the focus to move to a place in the focus order, in the flush that foll
 pub fn key_event(&mut self, e: KeyEvent) -> bool
 ```
 
-`key_event` handles one key press; true when handled. False for keys that are neither the focused field's, nor a claim's, nor focus moves (Escape, control characters, Meta, unknown Ctrl shortcuts, any key when nothing is focusable), so the platform can act on them.
+`key_event` handles one key press; true when handled. False for keys that are neither the focused field's, nor a claim's, nor focus moves (Escape, control characters, Meta, unknown Ctrl shortcuts, any key when nothing is focusable), so the platform can act on them. A desktop host makes such an Escape Back.
 
 **The order a key is tried in:** the focused field's own menu while it shows (`on_menu_key`); Tab; the context-menu key's `on_context_key` handler; the focused field's own keys; claimed keys (`on_key`), from the focus up; the adjustable keys of the focused element (`on_adjust`); the arrows' focus moves (a focus group's among them, and those a container takes with `on_arrow_key`); Enter and Space on the focused element; shortcuts. A key one step takes goes no further. For a hardware key that is not a repeat, pass `KeyEvent::new(key, mods)`. Effects run before it returns. Panics when a handler panics (after the flush; it is kept).
 
@@ -1415,7 +1431,7 @@ pub enum Key { Backspace, Delete, Enter, Tab, Escape, Left, Right, Up, Down, Hom
 | `Delete` | Forward delete. With Shift it cuts where the host set `FieldKeyRules::clipboard_keys`. |
 | `Enter` | Enter or Return. |
 | `Tab` | Moves the focus (with Shift, backwards). |
-| `Escape` | Taken only by a claim (`on_key`); otherwise `key_event` returns false and the platform handles it. |
+| `Escape` | Taken only by a claim (`on_key`); otherwise `key_event` returns false and the platform handles it. On Windows, Linux and the Mac the host makes it Back, while no text field has the focus and the app can go back. |
 | `Left`, `Right`, `Up`, `Down` | Arrows. |
 | `Home`, `End` | Line edges in a field (with Ctrl, the text's); the ends of a focused adjustable element (`on_adjust`). |
 | `PageUp`, `PageDown` | Taken by a claim (`on_key`) or a focused adjustable element (a tenth of its range); otherwise they do nothing. Android maps `KEYCODE_PAGE_UP` and `KEYCODE_PAGE_DOWN`, the Apple host UIKit's page keys. |
@@ -2440,46 +2456,6 @@ impl From<LayoutFrame> for PaintRect
 
 A rectangle in the canvas's dp: `x`, `y` its top-left from the canvas box's top-left, `w` × `h` its size. `PaintRect` is `#[non_exhaustive]`: outside `framebind-core`, `PaintRect::new` builds one. `From<LayoutFrame>` copies the four values unchanged: a frame of another element is in that element's parent's coordinates, so move it by where the canvas sits first.
 
-### `Path`
-
-```rust
-#[derive(Clone, PartialEq)]
-#[non_exhaustive]
-pub struct Path { /* private */ }
-impl Default for Path // Path::new()
-pub const fn new() -> Path
-pub fn move_to(&mut self, to: (f32, f32)) -> &mut Path
-pub fn line_to(&mut self, to: (f32, f32)) -> &mut Path
-pub fn quad_to(&mut self, control: (f32, f32), to: (f32, f32)) -> &mut Path
-pub fn cubic_to(&mut self, control1: (f32, f32), control2: (f32, f32), to: (f32, f32)) -> &mut Path
-pub fn close(&mut self) -> &mut Path
-pub fn is_cut(&self) -> bool
-pub fn bounds(&self) -> Option<PaintRect>
-```
-
-An outline of straight lines and quadratic and cubic curves, in the canvas's dp. Adding to a path allocates, so build it outside a paint callback. No `Painter` method draws a `Path` in this version.
-
-- `move_to` starts a subpath; `line_to`, `quad_to` (one control point) and `cubic_to` (two) go on from the current point; `close` draws a straight line back to the subpath's first point and ends the subpath. A line, a curve or a close with no subpath open (before the first move, or after a close) is refused.
-- An add with a point that is not finite is refused and the path stays as it was, except that a refused `move_to` ends the open subpath: a line, a curve or a close after it is refused until a `move_to` with a finite point. A finite point is held to ±`MAX_DP` dp, so `bounds` is always finite.
-- A path can trace what a user drew, such as a signature, so it wipes its points and verbs (`zeroize`) when it drops. When it grows past its capacity it moves them into a new, larger block and wipes the old one, instead of letting the allocator move them and free the old block unwiped; a clone is a path of its own and wipes itself in the same way. The test `crates/framebind-test/tests/path_wipe.rs` watches the point bytes only: it does not show that the verbs are wiped, and the wipe does not reach the caller's own copies of the points or a command list made from the path.
-- An add past `MAX_PATH_VERBS` or `MAX_PATH_POINTS` is refused: the path keeps what it had, refuses every later add, and `is_cut` is true.
-- The add methods return the path, so calls chain: `path.move_to((0.0, 0.0)).line_to((10.0, 0.0)).close();`.
-- `bounds` is the smallest rectangle that holds every point, control points included; `None` for an empty path.
-- `Debug` shows the verb and point counts only, never a point.
-
-```rust
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum FillRule { NonZero, EvenOdd }
-```
-
-How a filled path decides which points are inside it. `NonZero` (the default): inside where the outline winds round the point a number of times other than zero, each turn counted by its direction, so an inner outline drawn the other way round cuts a hole. `EvenOdd`: inside where a ray from the point crosses the outline an odd number of times, so an inner outline cuts a hole whichever way it is drawn.
-
-| Constant | Value | Effect |
-| --- | --- | --- |
-| `MAX_PATH_VERBS` | 1024 | Verbs (moves, lines, curves, closes) one `Path` holds; an add past it is refused and the path is cut. |
-| `MAX_PATH_POINTS` | 4096 | Points one `Path` holds, refused the same way. A move or a line adds one point, a quadratic curve two, a cubic curve three and a close none, so a path at `MAX_PATH_VERBS` holds at most 3,072 points and the verb bound refuses first. |
-
 ## 14. Icons
 
 ```rust
@@ -3152,7 +3128,7 @@ A screen of pictures asks for no frame at rest, and none while a decode runs: th
 
 ## 19. Completeness
 
-Counted on 2026-12-27: `docs/public-api/framebind-core.txt` has 1,495 items.
+Counted on 2026-12-29: `docs/public-api/framebind-core.txt` has 1,491 items.
 
 **What an item is.** One line of the list that is neither empty nor a `#` line: `command grep -cv -e '^#' -e '^$' docs/public-api/framebind-core.txt`. Since 2026-12-26 a line is `path: signature`, and these have a line of their own: each type, function and constant, each public field, variant and method, each `impl` of a trait for a public type, and each `pub use`. The counts of this section before that date were made on a list of names with no `impl` lines, so they do not compare with these.
 
@@ -3165,8 +3141,8 @@ Counted on 2026-12-27: `docs/public-api/framebind-core.txt` has 1,495 items.
 | Section | Items |
 | --- | --- |
 | 1. Terms and ground rules | 0 |
-| 2. The app and the host contract | 122 |
-| 3. Host state: `Env` | 88 |
+| 2. The app and the host contract | 134 |
+| 3. Host state: `Env` | 89 |
 | 4. Reactive state | 65 |
 | 5. Building views | 15 |
 | 6. Layout and visuals | 119 |
@@ -3176,14 +3152,14 @@ Counted on 2026-12-27: `docs/public-api/framebind-core.txt` has 1,495 items.
 | 10. Text input | 200 |
 | 11. Animation and time | 80 |
 | 12. Accessibility | 78 |
-| 13. The canvas | 44 |
+| 13. The canvas | 27 |
 | 14. Icons | 2 |
 | 15. Warnings | 5 |
 | 16. The plugin channel | 136 |
 | 17. Values from other threads | 18 |
 | 18. Pictures: the image ports and the image cache | 104 |
 | Not on this page | 81 |
-| **Total** | **1,495** |
+| **Total** | **1,491** |
 
 `scripts/check-doc-facts.sh` compares the total with the list. The rows are the output of this script, run from `framebind/` with `python3`:
 
@@ -3215,8 +3191,8 @@ for number, items in sorted(count.items()):
 print("total", sum(count.values()))
 ```
 
-**What the 1,495 are.** 92 are `impl` lines and 52 are `pub use` lines. 80 stand in the list's part for Framebind's own crates, outside the version promise, and 2 in its part for types that a signature names and no public path reaches.
+**What the 1,478 are.** 89 are `impl` lines and 52 are `pub use` lines. 80 stand in the list's part for Framebind's own crates, outside the version promise, and 2 in its part for types that a signature names and no public path reaches.
 
 **Not on this page: 80.** One is the constant `SENSITIVE_CLIP_MS`. 45 are the items of a desktop window's own frame, added on 2026-12-27 (`WindowRequest`, `ResizeEdge`, `WindowFrame`, `ButtonLayout`, `WindowButton`, `MAX_WINDOW_REQUESTS`, `MAX_SIDE_BUTTONS`, `Env::window_frame`, `App::take_window_requests`, `App::set_window_frame`, `BuildCx::window_drag_area` and `BuildCx::window_button`), described in their item docs and in `docs/host-contract.md`. The other 35 belong to `framebind_core::plugin`, the platform half of a plugin written in Rust: `PlatformHalf`, `HalfCall`, `HalfReply`, `HalfEvents`, `HalfEmitter`, `HalfAnswer`, `MAX_HALF_THREADS` and `HALF_FAILED_CODE`; [Writing a plugin](../guides/writing-a-plugin.md) describes such a half.
 
-**What the count does not say.** It places an item by its type, so it does not show that each member is described. A search for each item's own last name finds 1,324 of the 1,495 on this page before this section. The other 131 are 112 constants of `KeyCode`, which section 9 describes as a group, 17 of the 35 above, `SENSITIVE_CLIP_MS`, and `App::mask_revealed_secrets`, which the Windows host turns on. The last reading item by item was on 2026-11-19, at 742 items.
+**What the count does not say.** It places an item by its type, so it does not show that each member is described. A search for each item's own last name finds 1,312 of the 1,478 on this page before this section. The other 131 are 112 constants of `KeyCode`, which section 9 describes as a group, 17 of the 35 above, `SENSITIVE_CLIP_MS`, and `App::mask_revealed_secrets`, which the Windows host turns on. The last reading item by item was on 2026-11-19, at 742 items.

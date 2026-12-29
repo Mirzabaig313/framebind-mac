@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use framebind_portal::Connection;
 use framebind_portal::notification::Notices;
-use framebind_portal::notification::testing::lose_connection;
+use framebind_portal::notification::testing::{Clock, lose_connection};
 use framebind_portal::{PORTAL, PORTAL_PATH};
 use zbus::Address;
 use zbus::Variant;
@@ -19,30 +19,26 @@ use super::super::SLOTS;
 use super::fixture::{LONG, Peer, PortalService, bounded, lock};
 use super::name;
 
-/// The portal's interface for notifications.
 pub(super) const NOTIFICATION: &str = "org.freedesktop.portal.Notification";
 
-/// What the portal does with a post.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Adding {
     /// Shows it and answers.
     Works,
     /// Answers, and has not shown it when its removal comes, which finds nothing. It lands so many
     /// milliseconds of [`FakePortal::pass`] after that removal, or before the next post of its
-    /// name. On Plasma the calls of one name are carried out in their order all the same,
-    /// since a post that lands between the removal of a show and its post would stay there.
+    /// name. On Plasma the calls of one name are carried out in their order all the same, since a
+    /// post that lands between the removal of a show and its post would stay there.
     Overtaken(u64),
     /// Neither, until [`FakePortal::settle`].
     Held,
     /// Shows it, and answers at [`FakePortal::settle`].
     Unanswered,
-    /// Answers the error of this name.
     Error(&'static str),
     /// Shows it, and the half's connection is lost. The next one works.
     ThenLost,
 }
 
-/// What the portal does with a removal.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Removing {
     Works,
@@ -51,12 +47,10 @@ pub(super) enum Removing {
     Error(&'static str),
 }
 
-/// The keys of a notification, each value with its type and as `zvariant` writes it.
+/// Each value with its type and as `zvariant` writes it.
 pub(super) type Keys = BTreeMap<String, String>;
 
-/// A notification on screen.
 struct Shown {
-    /// The name it was posted under.
     name: String,
     /// The portal knows no name for it any more: no removal reaches it.
     is_forgotten: bool,
@@ -66,7 +60,6 @@ struct Shown {
     numbered_at: Instant,
 }
 
-/// A post that is not on screen.
 struct Late {
     name: String,
     keys: Keys,
@@ -78,7 +71,6 @@ struct Late {
     message: Option<Message>,
 }
 
-/// A call that the portal got.
 pub(super) struct Got {
     pub(super) name: String,
     /// Empty for a removal.
@@ -86,7 +78,6 @@ pub(super) struct Got {
     pub(super) at: Instant,
 }
 
-/// An answer that is to be sent.
 struct Reply {
     message: Message,
     answer: Answer,
@@ -98,15 +89,14 @@ enum Answer {
     Error(&'static str),
 }
 
-/// The portal, and what the user sees.
 pub(super) struct Desk {
     pub(super) version: u32,
-    /// Every post is a new notification, as the KDE portal makes it, and its name is the newest's
-    /// alone.
+    /// Every post is a new notification, as the KDE portal makes it, and its name is only the
+    /// newest's.
     pub(super) stacks: bool,
     pub(super) number_after: Duration,
     /// The program that takes its place knows no name of what is on screen, as the GTK and the KDE
-    /// portal, which keep them in memory only.
+    /// portal, which keep them only in memory.
     pub(super) forgets: bool,
     /// It does not answer the registration of the app's id.
     pub(super) ignores_app: bool,
@@ -119,15 +109,19 @@ pub(super) struct Desk {
     pub(super) is_frozen: bool,
     /// After how many calls it works again.
     pub(super) calls_left: Option<u32>,
+    /// What the notification server takes its time by.
+    pub(super) clock: Clock,
+    /// The half's call waits for an answer that comes only at [`FakePortal::settle`]. The test
+    /// clears it as a call begins; two never run at once.
+    pub(super) is_withholding: bool,
     now_ms: u64,
     unread: Vec<Message>,
     unanswered: Vec<Message>,
     late: Vec<Late>,
-    /// On screen, the oldest first.
+    /// The oldest first.
     shown: Vec<Shown>,
     pub(super) added: Vec<Got>,
     pub(super) removed: Vec<Got>,
-    /// The caller of each call.
     pub(super) callers: Vec<String>,
     /// The half's connection goes now.
     loses_connection: bool,
@@ -146,6 +140,8 @@ impl Desk {
             removing: Removing::Works,
             is_frozen: false,
             calls_left: None,
+            clock: Clock::default(),
+            is_withholding: false,
             now_ms: 0,
             unread: Vec::new(),
             unanswered: Vec::new(),
@@ -158,9 +154,9 @@ impl Desk {
         }
     }
 
-    /// Puts a notification on screen, in the place of the one of its name, or beside it.
+    /// In the place of the one of its name, or beside it.
     fn post(&mut self, name: String, keys: Keys, number_after: Duration) {
-        let numbered_at = Instant::now() + number_after;
+        let numbered_at = self.clock.now() + number_after;
         let mut named = self.shown.iter_mut();
         let known = named.find(|shown| shown.name == name && !shown.is_forgotten);
         match known {
@@ -185,7 +181,7 @@ impl Desk {
         let Some(at) = self.shown.iter().position(named) else {
             return;
         };
-        if Instant::now() < self.shown[at].numbered_at {
+        if self.clock.now() < self.shown[at].numbered_at {
             self.shown[at].is_forgotten = true;
         } else {
             self.shown.remove(at);
@@ -201,7 +197,7 @@ impl Desk {
         let mut replies = Vec::new();
         for post in landing {
             // The hold of a removal counts from the answer, so one that was answered before it
-            // landed has its number by the time that the half may count on.
+            // landed has its number by the time that the half may rely on.
             let number_after = match post.message {
                 Some(_) => self.number_after,
                 None => Duration::ZERO,
@@ -221,6 +217,7 @@ impl Desk {
         self.adding = Adding::Works;
         self.removing = Removing::Works;
         self.is_frozen = false;
+        self.is_withholding = false;
         self.calls_left = None;
         let mut replies = self.land(|post| post.message.is_some());
         for message in std::mem::take(&mut self.unanswered) {
@@ -245,16 +242,15 @@ impl Desk {
         }
     }
 
-    /// How many notifications are on screen that were posted for `id`.
     pub(super) fn count_of(&self, id: u32) -> usize {
         let name = name(id);
         self.shown.iter().filter(|shown| shown.name == name).count()
     }
 
-    /// A call came.
     fn take(&mut self, message: Message) -> Vec<Reply> {
         let mut replies = if self.is_frozen {
             self.unread.push(message);
+            self.is_withholding = true;
             Vec::new()
         } else {
             self.carry_out(message)
@@ -317,11 +313,14 @@ impl Desk {
                 if adding == Adding::ThenLost {
                     self.adding = Adding::Works;
                     self.loses_connection = true;
+                } else {
+                    self.is_withholding = true;
                 }
                 return replies;
             }
         };
         let is_answered = held.is_none();
+        self.is_withholding |= !is_answered;
         self.late.push(Late {
             name,
             keys,
@@ -360,6 +359,7 @@ impl Desk {
         self.remove(&name);
         if self.removing == Removing::Unanswered {
             self.unanswered.push(message);
+            self.is_withholding = true;
         } else {
             let answer = Answer::Done;
             replies.push(Reply { message, answer });
@@ -368,7 +368,6 @@ impl Desk {
     }
 }
 
-/// The name and the keys of an `AddNotification`.
 fn read_post(message: &Message) -> (String, Keys) {
     let body = message.body();
     let (name, keys) = body
@@ -386,7 +385,6 @@ struct Shared {
     changed: Condvar,
     /// The half's, for a connection that is lost in a call.
     notices: Mutex<Option<Arc<Notices<SLOTS>>>>,
-    /// Asks the bus who is on it.
     watcher: Peer,
 }
 
@@ -394,7 +392,13 @@ impl Shared {
     /// Drops the calls that were not read of callers that left the bus. A portal asks the bus first
     /// who calls, and carries nothing out for one that is gone.
     fn drop_calls_of_the_gone(&self) {
-        if lock(&self.desk).unread.is_empty() {
+        let caller_of = |message: &Message| {
+            let header = message.header();
+            header.sender().expect("the bus names it").to_string()
+        };
+        // Read before the bus is asked: one that joins it meanwhile is not gone.
+        let mut gone: Vec<String> = lock(&self.desk).unread.iter().map(caller_of).collect();
+        if gone.is_empty() {
             return;
         }
         let watcher = &self.watcher;
@@ -402,15 +406,13 @@ impl Shared {
             let bus = DBusProxy::new(watcher.connection()).await?;
             Ok(bus.list_names().await?)
         });
-        lock(&self.desk).unread.retain(|message| {
-            let header = message.header();
-            let caller = header.sender().expect("the bus names it");
-            on_bus.iter().any(|name| name.as_str() == caller.as_str())
-        });
+        gone.retain(|caller| on_bus.iter().all(|name| name.as_str() != caller));
+        let mut desk = lock(&self.desk);
+        desk.unread
+            .retain(|message| !gone.contains(&caller_of(message)));
     }
 }
 
-/// The portal on a private bus. Dropped, it leaves the bus.
 pub(super) struct FakePortal {
     shared: Arc<Shared>,
     pub(super) address: Address,
@@ -418,7 +420,6 @@ pub(super) struct FakePortal {
 }
 
 impl FakePortal {
-    /// One of version 2 that replaces a post.
     pub(super) fn serve(address: &Address) -> FakePortal {
         FakePortal::serve_as(address, 2, false)
     }
@@ -438,7 +439,7 @@ impl FakePortal {
         }
     }
 
-    /// Leaves the bus, and what it did not carry out is lost. The screen stays.
+    /// What it did not carry out is lost. The screen stays.
     pub(super) fn leave(&self) {
         let service = lock(&self.service).take();
         drop(service);
@@ -453,7 +454,6 @@ impl FakePortal {
         drop(old);
     }
 
-    /// The half's calls, which a lost connection needs.
     pub(super) fn know(&self, notices: &Arc<Notices<SLOTS>>) {
         *lock(&self.shared.notices) = Some(Arc::clone(notices));
     }
@@ -475,7 +475,6 @@ impl FakePortal {
         });
     }
 
-    /// Waits until `is_so`.
     pub(super) fn wait_until(&self, what: &str, is_so: impl Fn(&Desk) -> bool) {
         let desk = lock(&self.shared.desk);
         let waited = self
@@ -487,7 +486,7 @@ impl FakePortal {
     }
 
     /// Has it work from here on, and carries out and answers what waits. A post that was answered
-    /// and is not on screen is late still.
+    /// and is not on screen is still late.
     pub(super) fn settle(&self) {
         self.shared.drop_calls_of_the_gone();
         let replies = self.with(Desk::settle);
@@ -505,12 +504,11 @@ impl FakePortal {
         self.send(replies);
     }
 
-    /// Has every post that is on its way land, with its number.
     pub(super) fn land_all(&self) {
         self.settle();
         let replies = self.with(|desk| {
             let replies = desk.land(|_| true);
-            let now = Instant::now();
+            let now = desk.clock.now();
             for shown in &mut desk.shown {
                 shown.numbered_at = now;
             }
@@ -519,7 +517,6 @@ impl FakePortal {
         self.send(replies);
     }
 
-    /// `millis` of the test's time pass.
     pub(super) fn pass(&self, millis: u32) {
         let replies = self.with(|desk| {
             desk.now_ms += u64::from(millis);
@@ -555,14 +552,12 @@ impl FakePortal {
         })
     }
 
-    /// The titles on screen, the oldest first.
     pub(super) fn titles(&self) -> Vec<String> {
         let screen = self.screen().into_iter();
         screen.map(|(_, title)| title).collect()
     }
 }
 
-/// A portal's program over the screen of `shared`.
 fn serve_desk(address: &Address, shared: &Arc<Shared>) -> PortalService {
     let served = Arc::clone(shared);
     PortalService::serve(address, async move |connection, message| {

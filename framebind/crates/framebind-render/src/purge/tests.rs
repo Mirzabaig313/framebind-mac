@@ -7,49 +7,41 @@ use crate::scene::{Quad, wipes_on_this_thread};
 
 #[derive(Debug, PartialEq, Eq)]
 enum Call {
-    /// Uploads queued, and how many.
+    /// The number of uploads.
     Queue(usize),
-    /// The last scene drawn and presented, with how many uploads that frame applied.
     Present {
         uploads: usize,
     },
     WaitIdle,
-    /// The ring and staging wiped.
     WipeMemory,
-    /// The scenes wiped, with `keep_last`.
+    /// `keep_last`.
     WipeScenes(bool),
 }
 use Call::*;
 
-/// The backend as scripted results; records every call. A present applies every waiting
-/// upload, as `FrameLoop::draw` does with its pending list.
+/// Returns scripted results and records every call.
 struct FakeOps {
     calls: Vec<Call>,
     images: u32,
     last_scene: bool,
     pending: Vec<TextureUpload>,
-    /// Each present's result in turn; a present past the script reaches the screen.
+    /// Presents past the end of the script succeed.
     presents: VecDeque<Result<bool, RenderError>>,
     idle_fails: bool,
-    /// How many calls had been made each time the damage state was forgotten; kept apart from
-    /// `calls`, which the tests compare whole.
+    /// The number of `calls` at each call, here and in the step lists below.
     damage_wipes: Vec<usize>,
-    /// How many calls had been made each time the picture step ran; kept apart, as above.
     picture_steps: Vec<usize>,
-    /// The picture step fails (its clear or its wait).
     pictures_fail: bool,
-    /// How many calls had been made each time the glass step ran, and how many picture steps; kept apart,
-    /// as above.
+    /// The number of `calls` and of `picture_steps`.
     glass_steps: Vec<(usize, usize)>,
-    /// The glass step fails (its clear or its wait).
     glass_fails: bool,
-    /// How many glass steps had run each time the lab's step ran.
+    /// The number of `glass_steps`.
     lab_steps: Vec<usize>,
-    /// How many calls had been made each time the atlases' step ran, and how many picture steps;
-    /// kept apart, as above.
+    /// The number of `calls` and of `picture_steps`.
     atlas_steps: Vec<(usize, usize)>,
-    /// The atlases' step fails (its clear or its wait).
     atlases_fail: bool,
+    /// The atlases are cleared without the GPU.
+    always_clears_atlases: bool,
 }
 
 impl FakeOps {
@@ -69,6 +61,7 @@ impl FakeOps {
             lab_steps: Vec::new(),
             atlas_steps: Vec::new(),
             atlases_fail: false,
+            always_clears_atlases: false,
         }
     }
 
@@ -97,7 +90,7 @@ impl PurgeOps for FakeOps {
 
     fn present_last(&mut self) -> Result<bool, RenderError> {
         let result = self.presents.pop_front().unwrap_or(Ok(true));
-        // Applied only by a frame that was submitted: a skipped one keeps them.
+        // A skipped frame keeps its uploads.
         let uploads = if matches!(result, Ok(true)) {
             std::mem::take(&mut self.pending).len()
         } else {
@@ -149,6 +142,10 @@ impl PurgeOps for FakeOps {
         }
     }
 
+    fn always_clears_atlases(&self) -> bool {
+        self.always_clears_atlases
+    }
+
     unsafe fn clear_lab_images(&mut self) {
         self.lab_steps.push(self.glass_steps.len());
     }
@@ -163,8 +160,7 @@ impl PurgeOps for FakeOps {
 }
 
 fn run(ops: &mut FakeOps, purge: Purge) -> Result<(), RenderError> {
-    // SAFETY: the fake's `wait_idle` fails when its script says so and its wipes touch no
-    // memory, so no GPU work can be reading what they wipe.
+    // SAFETY: the fake runs no GPU work and its wipes touch no memory.
     unsafe { run_purge(ops, purge) }
 }
 
@@ -194,8 +190,6 @@ fn the_purge_presents_then_waits_then_wipes() {
     );
 }
 
-/// The purge's presents must be full frames, or a region would leave the old, unmasked pixels
-/// in the image outside it; and the hashes of the masked frame hold geometry, so they go too.
 #[test]
 fn a_purge_forgets_damage_around_its_presents() {
     let mut ops = FakeOps::new();
@@ -236,7 +230,7 @@ fn a_failed_purge_forgets_damage_too() {
 
 #[test]
 fn presents_are_capped_by_images_and_the_maximum() {
-    // (asked, images, uploads waiting) -> presents.
+    // `(asked, images, uploads waiting)` and the expected presents.
     let cases = [
         ((2, 3, false), 2),
         ((5, 3, false), 2),
@@ -328,7 +322,6 @@ fn a_present_error_stops_the_presents_and_the_wipes_still_run() {
 #[test]
 fn a_frame_that_does_not_reach_the_screen_ends_the_presents() {
     let mut ops = FakeOps::new();
-    // Skipped: its fence or image did not come in time, so its uploads still wait.
     ops.presents.push_back(Ok(false));
     let purge = Purge {
         uploads: clear_upload(),
@@ -344,8 +337,6 @@ fn a_frame_that_does_not_reach_the_screen_ends_the_presents() {
     );
 }
 
-/// A present can wait without limit on a window nobody is shown, so such a purge makes none,
-/// also for an atlas clear that waits: the clear runs on its own.
 #[test]
 fn an_off_screen_purge_presents_nothing() {
     let mut ops = FakeOps::new();
@@ -378,7 +369,49 @@ fn a_purge_that_presents_clears_no_atlas_apart() {
     assert!(ops.atlas_steps.is_empty(), "the present carried the clear");
 }
 
-/// The next step would use the command buffer the failed clear may still run on.
+#[test]
+fn a_clear_without_the_gpu_runs_in_every_purge() {
+    let hide: [fn(&mut FakeOps); 3] = [
+        |ops| ops.images = 0,
+        |ops| ops.last_scene = false,
+        |ops| ops.presents.push_back(Ok(false)),
+    ];
+    for hide in hide {
+        let mut ops = FakeOps::new();
+        ops.always_clears_atlases = true;
+        hide(&mut ops);
+        let purge = Purge {
+            uploads: clear_upload(),
+            presents: 1,
+            ..Purge::default()
+        };
+        run(&mut ops, purge).expect("no step fails");
+        assert_eq!(ops.pending.len(), 2, "no frame carried the clear");
+        let before_the_scenes = ops.calls.len() - 1;
+        assert_eq!(ops.atlas_steps, [(before_the_scenes, 0)]);
+        assert_eq!(
+            ops.calls[before_the_scenes - 2..],
+            [WaitIdle, WipeMemory, WipeScenes(false)]
+        );
+    }
+}
+
+#[test]
+fn a_busy_device_keeps_its_atlases() {
+    for off_screen in [false, true] {
+        let mut ops = FakeOps::new();
+        (ops.always_clears_atlases, ops.idle_fails) = (true, true);
+        let purge = Purge {
+            uploads: clear_upload(),
+            off_screen,
+            ..Purge::default()
+        };
+        assert!(run(&mut ops, purge).is_err());
+        assert!(ops.atlas_steps.is_empty(), "a frame may still read them");
+    }
+}
+
+/// The next step would reuse the command buffer that the failed clear may still run on.
 #[test]
 fn a_failed_atlas_clear_ends_the_steps() {
     let mut ops = FakeOps::new();
@@ -404,7 +437,6 @@ fn uploads_and_no_presents_draw_once() {
     run(&mut ops, purge).expect("no step fails");
     assert_eq!(ops.calls[..2], [Queue(2), Present { uploads: 2 }]);
     assert_eq!(ops.presents(), 1);
-    // Even into a swapchain of one image, whose one image shows the frame already.
     let mut ops = FakeOps::new();
     ops.images = 1;
     let purge = Purge {
@@ -508,8 +540,7 @@ fn a_failed_step_is_returned_and_ends_the_gpu_steps() {
         let result = run(&mut ops, Purge::default());
         let returned = matches!(result, Err(RenderError::Device(c)) if c == code);
         assert!(returned, "{result:?}");
-        // The clear that failed may still run and reads neither the ring nor staging: they are wiped, and
-        // no later step submits.
+        // The failed clear reads neither the ring nor staging, so those are still wiped.
         assert_eq!(
             ops.calls,
             [Queue(0), WaitIdle, WipeMemory, WipeScenes(false)]
@@ -562,7 +593,6 @@ fn kept_scenes_are_wiped_before_they_drop() {
     kept.wipe_scenes(false);
     assert!(kept.last.is_none());
     assert_eq!(wipes_on_this_thread() - before, 2, "then the last one");
-    // Nothing kept: nothing to wipe.
     kept.wipe_scenes(false);
     assert_eq!(wipes_on_this_thread() - before, 2);
 }
@@ -584,7 +614,6 @@ fn a_spare_nobody_took_is_wiped_when_the_next_draw_replaces_it() {
     kept.keep(shown_scene(), Rgba(0, 0, 0, 255));
     kept.keep(shown_scene(), Rgba(0, 0, 0, 255));
     let before = wipes_on_this_thread();
-    // The render thread takes the spare after a draw: nothing to wipe at the next keep.
     let taken = kept.spare.take();
     kept.keep(shown_scene(), Rgba(0, 0, 0, 255));
     assert_eq!(
@@ -593,7 +622,6 @@ fn a_spare_nobody_took_is_wiped_when_the_next_draw_replaces_it() {
         "the steady path wipes nothing"
     );
     drop(taken);
-    // Not taken this time: the next keep replaces it, wiped.
     kept.keep(shown_scene(), Rgba(0, 0, 0, 255));
     assert_eq!(wipes_on_this_thread() - before, 1);
     assert!(kept.spare.is_some(), "the newer scene is the spare");
@@ -688,7 +716,6 @@ fn the_scene_before_the_last_becomes_the_spare_emptied() {
 
 #[test]
 fn the_picture_step_runs_after_the_wait_alone() {
-    // After a wait that succeeded, once the ring and staging are wiped.
     let mut ops = FakeOps::new();
     run(&mut ops, Purge::default()).expect("no step fails");
     assert_eq!(ops.picture_steps.len(), 1);
@@ -696,7 +723,6 @@ fn the_picture_step_runs_after_the_wait_alone() {
         ops.calls[..ops.picture_steps[0]],
         [Queue(0), WaitIdle, WipeMemory]
     );
-    // A failed wait: no picture step, no wipe.
     let mut ops = FakeOps::new();
     ops.idle_fails = true;
     assert!(run(&mut ops, Purge::default()).is_err());
@@ -706,7 +732,7 @@ fn the_picture_step_runs_after_the_wait_alone() {
 
 #[test]
 fn a_failed_picture_step_is_the_purges_error() {
-    // The device may not be idle after it, but its clear reads neither the ring nor staging: they are wiped.
+    // The failed clear reads neither the ring nor staging, so those are still wiped.
     let mut ops = FakeOps::new();
     ops.pictures_fail = true;
     assert!(matches!(

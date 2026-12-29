@@ -14,7 +14,7 @@ How the channel is built inside (the bridge, its lock, JNI) is in [`docs/archite
 
 A plugin is a named **channel** between Rust and the platform, with two halves:
 
-- the **native half**: a Kotlin class implementing `dev.framebind.host.plugin.Plugin`, in its own Gradle module, listed in the app's `HostActivity.plugins`;
+- the **native half**: a Kotlin class implementing `dev.framebind.host.plugin.Plugin`, in its own Gradle module, listed in the app's `HostActivity.plugins`; on the iPhone, the Mac, Linux and Windows the native half is a type written in Rust instead (section 4);
 - the **Rust half**: a small crate whose public functions encode requests, decode replies and check them, so screens never touch bytes.
 
 Write one when the app needs something only the platform can do: sensors, system services, permissions, the camera, biometrics, files outside the app. Do not write one for work Rust can do itself (parsing, crypto, layout), and do not use one for text input or the clipboard: the host already handles those.

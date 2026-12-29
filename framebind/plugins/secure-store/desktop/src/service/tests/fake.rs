@@ -17,17 +17,15 @@ const PROMPT: &str = "org.freedesktop.Secret.Prompt";
 const SESSION_COLLECTION: &str = "/org/freedesktop/secrets/collection/session";
 const NO_SUCH_OBJECT: &str = "org.freedesktop.Secret.Error.NoSuchObject";
 const IS_LOCKED: &str = "org.freedesktop.Secret.Error.IsLocked";
+const INVALID_ARGUMENTS: &str = "org.freedesktop.DBus.Error.InvalidArgs";
 const NO_SESSION: &str = "org.freedesktop.Secret.Error.NoSession";
 const NOT_SUPPORTED: &str = "org.freedesktop.DBus.Error.NotSupported";
 
-/// What a prompt does once it runs.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Prompting {
     /// It ends at once, as when the user says yes or nothing is asked.
     Accepted,
-    /// The user closes the window.
     Dismissed,
-    /// The user does nothing.
     Waiting,
     /// The user does nothing, and says yes just as the window is told to close.
     AcceptedAtTheDismissal,
@@ -38,14 +36,12 @@ pub(super) enum Prompting {
     LeavingAnEmptyItem,
 }
 
-/// What a method answers in place of what it has to.
+/// What a method answers in place of the right answer.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Wrong {
-    /// Another type.
     Type,
     /// Nothing, until [`FakeKeyring::answer_late`].
     Silence,
-    /// The error of this name.
     Error(&'static str),
     /// A path that a search gives so many times, each with a number of its own.
     Matches(usize),
@@ -75,7 +71,6 @@ pub(super) struct Collection {
     pub(super) items: Vec<Item>,
 }
 
-/// What a prompt does when it is accepted.
 #[derive(Clone)]
 enum Pending {
     Unlock(Vec<String>),
@@ -88,16 +83,14 @@ enum Pending {
     Delete(String),
 }
 
-/// Something that happens behind the next call of a method.
+/// Something that happens after the next call of a method.
 type Meanwhile = Box<dyn FnOnce(&mut Ring) + Send>;
 
-/// The keyring.
 pub(super) struct Ring {
     pub(super) collections: Vec<Collection>,
-    /// The path of the collection that new items go to.
     pub(super) default: Option<String>,
     pub(super) prompting: Prompting,
-    /// Whether it takes the plain transfer. KWallet 5.97 to 5.99 does not.
+    /// KWallet 5.97 to 5.99 does not take the plain transfer.
     pub(super) takes_plain: bool,
     /// Whether a search gives the items of a locked collection. KeePassXC's does not.
     pub(super) finds_locked: bool,
@@ -133,7 +126,7 @@ pub(super) struct Ring {
 }
 
 impl Ring {
-    /// GNOME Keyring: one open collection, which is the default one.
+    /// One open collection, which is the default one.
     pub(super) fn gnome() -> Ring {
         let login = "/org/freedesktop/secrets/collection/login";
         Ring {
@@ -185,7 +178,6 @@ impl Ring {
         }
     }
 
-    /// A second collection, which is not the default one.
     pub(super) fn add_collection(&mut self, name: &str, is_locked: bool) {
         self.collections.push(Collection {
             path: format!("/org/freedesktop/secrets/collection/{name}"),
@@ -222,8 +214,8 @@ impl Ring {
         path
     }
 
-    /// Has `then` happen behind the next call of `method`, before its answer goes out. What is
-    /// given twice for one method happens behind two calls of it.
+    /// Has `then` happen after the next call of `method`, before its answer goes out. What is given
+    /// twice for one method happens after two calls of it.
     pub(super) fn behind(
         &mut self,
         method: &'static str,
@@ -241,7 +233,6 @@ impl Ring {
         self.beforehand.push((method, Box::new(then)));
     }
 
-    /// The user says yes in every window that is still there.
     pub(super) fn say_yes_late(&mut self) {
         for path in std::mem::take(&mut self.windows) {
             self.remove(&path);
@@ -256,7 +247,6 @@ impl Ring {
         self.items().map(|item| item.secret.clone()).collect()
     }
 
-    /// Changes the item at `path`.
     pub(super) fn change(&mut self, path: &str, change: impl FnOnce(&mut Item)) {
         let mut items = self.collections.iter_mut().flat_map(|one| &mut one.items);
         change(
@@ -276,12 +266,11 @@ impl Ring {
         self.calls.iter().filter(|(name, _)| name == method).count()
     }
 
-    /// Has every session forgotten, as a service does that ran out of them.
+    /// As a service does that ran out of sessions.
     pub(super) fn forget_sessions(&mut self) {
         self.sessions.clear();
     }
 
-    /// Who called, each once.
     pub(super) fn callers(&self) -> Vec<String> {
         let callers: HashSet<_> = self.calls.iter().map(|(_, caller)| caller).collect();
         callers.into_iter().cloned().collect()
@@ -395,7 +384,6 @@ fn completed(prompt: &str, is_dismissed: bool, made: Option<String>) -> Message 
         .expect("the signal builds")
 }
 
-/// One call with what the keyring reads of it.
 struct Call<'a> {
     message: &'a Message,
     header: Header<'a>,
@@ -683,6 +671,9 @@ impl Ring {
             return call.reply(&());
         }
         can_write?;
+        if self.refuses(&sent.2) {
+            return Err(INVALID_ARGUMENTS);
+        }
         let now = self.clock;
         self.change(&call.object, |item| {
             item.secret = sent.2;
@@ -713,6 +704,12 @@ impl Ring {
 
     fn prompt(&mut self, call: &Call<'_>, answered: &mut Answered) -> Reply {
         self.shown.push(call.object.clone());
+        if let Some(Pending::MakeItem { item, .. }) = self.prompts.get(&call.object)
+            && self.refuses(&item.secret)
+        {
+            self.leave_an_empty_item(call, answered)?;
+            return call.reply(&());
+        }
         match self.prompting {
             Prompting::Accepted if self.never_ends(&call.object) => {}
             Prompting::Accepted => {
@@ -727,17 +724,31 @@ impl Ring {
             }
             Prompting::Leaving => answered.leaves = true,
             Prompting::LeavingAnEmptyItem => {
-                let mut pending = self.prompts.remove(&call.object).ok_or(NO_SUCH_OBJECT)?;
-                if let Pending::MakeItem { item, .. } = &mut pending {
-                    item.secret.clear();
-                    item.content_type = "text/plain".to_owned();
-                }
-                self.accept(pending, &call.caller);
-                answered.signals.push(completed(&call.object, true, None));
+                self.leave_an_empty_item(call, answered)?;
             }
             Prompting::Waiting | Prompting::AcceptedAtTheDismissal => {}
         }
         call.reply(&())
+    }
+
+    /// Whether KeePassXC finds one of its references in a secret.
+    fn refuses(&self, secret: &[u8]) -> bool {
+        self.prompts_always && secret.windows(5).any(|part| part == b"{REF:")
+    }
+
+    fn leave_an_empty_item(
+        &mut self,
+        call: &Call<'_>,
+        answered: &mut Answered,
+    ) -> Result<(), &'static str> {
+        let mut pending = self.prompts.remove(&call.object).ok_or(NO_SUCH_OBJECT)?;
+        if let Pending::MakeItem { item, .. } = &mut pending {
+            item.secret.clear();
+            item.content_type = "text/plain".to_owned();
+        }
+        self.accept(pending, &call.caller);
+        answered.signals.push(completed(&call.object, true, None));
+        Ok(())
     }
 
     /// KeePassXC opens the window of one database alone, and waits for the others too.
@@ -768,7 +779,6 @@ impl Ring {
     }
 }
 
-/// The keyring on the bus.
 pub(super) struct FakeKeyring {
     service: PortalService,
     ring: Arc<(Mutex<Ring>, Condvar)>,
@@ -802,7 +812,6 @@ impl FakeKeyring {
         look(&mut lock(&self.ring.0))
     }
 
-    /// Waits until `is_so`.
     pub(super) fn wait_until(&self, what: &str, is_so: impl Fn(&Ring) -> bool) {
         let ring = lock(&self.ring.0);
         let waited = self

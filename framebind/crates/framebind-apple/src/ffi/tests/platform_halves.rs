@@ -1,5 +1,4 @@
-//! Plugins on the Apple host: a call on a channel with no platform half, and what a host's end
-//! waits for.
+//! Plugins on the Apple host.
 
 #[cfg(target_os = "macos")]
 use std::sync::{Mutex, mpsc};
@@ -10,8 +9,7 @@ use framebind_core::plugin::{HalfCall, PlatformHalf};
 
 use super::*;
 
-/// A host of `config` with no layer, and its handle.
-fn host_with(config: AppConfig) -> i64 {
+pub(super) fn host_with(config: AppConfig) -> i64 {
     let host = create_with(
         config,
         fixture_collected(),
@@ -23,7 +21,6 @@ fn host_with(config: AppConfig) -> i64 {
 }
 
 thread_local! {
-    /// The answer to the call of `a_call_with_no_half_answers_missing`.
     static ANSWER: RefCell<Option<Result<usize, PluginError>>> = const { RefCell::new(None) };
 }
 
@@ -43,7 +40,7 @@ fn a_call_with_no_half_answers_missing() {
     framebind_host_destroy(host);
 }
 
-/// A platform half whose `close` waits until the test lets go of its other end.
+/// Its `close` waits until the test lets go of the other end.
 #[cfg(target_os = "macos")]
 struct StuckHalf(Mutex<mpsc::Receiver<()>>);
 
@@ -62,7 +59,7 @@ impl PlatformHalf for StuckHalf {
     }
 }
 
-/// The Mac app's quit ends the process right after the host. Only a wait writes the line.
+/// Only a wait writes the line.
 #[cfg(target_os = "macos")]
 #[test]
 fn the_hosts_end_waits_for_a_half() {
@@ -76,4 +73,43 @@ fn the_hosts_end_waits_for_a_half() {
     let late = (LOG_INFO, "plugin_half_close=late".to_owned());
     assert!(take_lines().contains(&late));
     drop(go);
+}
+
+/// The shell tells nothing about the background as the app quits.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_mac_app_gets_its_last_call_in_the_background() {
+    let (say, said) = mpsc::channel();
+    let host = host_with(AppConfig::new(move || {
+        move |cx: &mut BuildCx| {
+            let foreground = cx.env().foreground;
+            framebind_core::on_window_close(move |hold| {
+                let was_shown = foreground.get_untracked();
+                std::thread::spawn(move || {
+                    say.send(was_shown).expect("the test waits");
+                    drop(hold);
+                });
+            });
+            cx.element()
+        }
+    }));
+    framebind_host_destroy(host);
+    assert_eq!(said.try_recv(), Ok(false), "waited for, and once");
+}
+
+/// The app could save a half-changed state over a good file.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_panic_on_the_way_out_gives_no_last_call() {
+    let (say, said) = mpsc::channel();
+    let host = host_with(AppConfig::new(move || {
+        move |cx: &mut BuildCx| {
+            let foreground = cx.env().foreground;
+            effect(move || assert!(foreground.get(), "the app's own panic"));
+            framebind_core::on_window_close(move |_| say.send(()).expect("the test waits"));
+            cx.element()
+        }
+    }));
+    framebind_host_destroy(host);
+    assert!(said.try_recv().is_err());
 }

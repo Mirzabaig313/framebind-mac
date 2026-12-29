@@ -1,11 +1,10 @@
-//! The text services through the window's state, over fake calls of Windows and a client of the
-//! test app's driver: the focus the app asks for, a key offered before the app hears of it, the
-//! framework called only with the client free, a panic in the store, and the close.
+//! The text services through the window's state, over fake calls of Windows.
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
+use accesskit::{Action, ActionRequest, NodeId, TreeId, TreeUpdate};
 use framebind_core::{InputKind, Modifiers};
 use framebind_host::driver::DISPATCH_PANIC_EXIT_CODE;
 use framebind_host::host::{HostCore, Log};
@@ -17,12 +16,13 @@ use super::super::methods::{end, query_insert, text};
 use super::super::store::{StoreCalls, TextStore};
 use super::super::{E_FAIL, TextServicesPort, TextWork, TsfFocus};
 use super::{TS_LF_READ, Typist, config, typist};
+use crate::accessibility::{AccessibilityPort, WM_ACCESSIBILITY_ACTION, WM_SETFOCUS};
 use crate::event_loop::TimerSetting;
 use crate::input::keyboard::KeyboardEvents;
 use crate::messages::ScreenPoint;
 use crate::messages::character::WM_CHAR;
 use crate::messages::key::WM_KEYDOWN;
-use crate::messages::window::WindowRect;
+use crate::messages::window::{WM_KILLFOCUS, WindowRect};
 use crate::tsf_map::lock::Notices;
 use crate::tsf_map::lock::{LockAnswer, WholeTextChange};
 use crate::vsync::VsyncNews;
@@ -32,19 +32,20 @@ use crate::window::{Answer, ShowAs, WM_CLOSE, WindowAsk, WindowClient, WindowEve
 
 const WM_MOVE: u32 = 0x0003;
 const VK_A: usize = 0x41;
-/// A's scan code, as a key message's `lparam` carries it with a repeat count of one.
+/// The scan code of A, and a repeat count of 1.
 const A_LPARAM: isize = 1 | 0x1E << 16;
 
-/// What the window asked of Windows and the text services, in order.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Step {
-    /// The old field's context goes; whether the store served a field to a call back meanwhile.
+    /// Whether the store served a field when it was called back meanwhile.
     LeaveField(bool),
     SetFocus(TsfFocus, bool),
+    /// The window's input method: given back (`true`) or taken away.
+    Method(bool),
     EndCompositions,
     Notify(Notices),
     Key(bool),
-    /// The store answered a call the framework made back into it.
+    /// Whether the store answered a call made back into it.
     CalledBack(bool),
     End,
     PostClose,
@@ -55,18 +56,23 @@ enum Step {
 pub(super) struct Record {
     steps: RefCell<Vec<Step>>,
     window: RefCell<Weak<WindowState<Calls>>>,
-    /// Whether a text service eats the keys offered.
+    /// A text service takes the keys it is offered.
     eat: Cell<bool>,
-    /// Whether the framework calls the store back from each call made of it.
+    /// The framework calls the store back from each call.
     call_back: Cell<bool>,
-    /// Whether the client calls the store from inside its next event.
+    /// The client calls the store from inside its next event.
     from_inside: Cell<Option<bool>>,
-    /// Whether a key message comes from inside the client's next event, as one a call of the
-    /// client's makes Windows send.
+    /// A key message comes from inside the client's next event.
     key_inside: Cell<bool>,
     refuse_timer: Cell<bool>,
-    /// Whether the framework refuses each move of the focus.
+    /// The framework refuses to move the focus.
     refuse_focus: Cell<bool>,
+    /// Windows refuses to give or take the input method.
+    refuse_method: Cell<bool>,
+    /// This message comes from inside the client's next event.
+    message_inside: Cell<Option<u32>>,
+    /// A screen reader's queued action, which focuses the first field.
+    action: Cell<Option<ActionRequest>>,
 }
 
 impl Record {
@@ -82,7 +88,7 @@ impl Record {
         self.window.borrow().upgrade().expect("the window")
     }
 
-    /// A call of the framework's back into the store, as a text service's read makes it.
+    /// Reads from the store, as a text service does.
     fn call_back(&self) {
         if self.call_back.get() {
             let answered = self.window().text_store(|_, _| ((), false)).is_some();
@@ -121,13 +127,39 @@ impl WindowCalls for Calls {
     fn text_services(&self) -> &dyn TextServicesPort {
         self
     }
+    fn accessibility(&self) -> &dyn AccessibilityPort {
+        self
+    }
+    fn attach_input_method(&self, attach: bool) -> bool {
+        self.0.push(Step::Method(attach));
+        !self.0.refuse_method.get()
+    }
     fn post_close(&self) {
         self.0.push(Step::PostClose);
     }
 }
 
+impl AccessibilityPort for Calls {
+    fn root_object(
+        &self,
+        _wparam: usize,
+        _lparam: isize,
+        _initial: &mut dyn FnMut() -> Option<TreeUpdate>,
+    ) -> Option<isize> {
+        None
+    }
+    fn update(&self, _tree: TreeUpdate) {}
+    fn focus(&self, _focused: bool) {}
+    fn fresh(&self) {}
+    fn take_actions(&self) -> Vec<ActionRequest> {
+        self.0.action.take().into_iter().collect()
+    }
+    fn put_back(&self, _requests: Vec<ActionRequest>) {}
+    fn end(&self) {}
+}
+
 impl TextServicesPort for Calls {
-    /// Noted only while the framework calls back.
+    /// Recorded only while the framework calls back.
     fn leave_field(&self) {
         if self.0.call_back.get() {
             let served = self
@@ -158,7 +190,7 @@ impl TextServicesPort for Calls {
     }
 }
 
-/// No pointer and no setting: the tests here send key messages only.
+/// The tests here send key messages only.
 impl InputReads for Calls {
     fn pointer_readings(&self, _id: u16, _history: bool, _into: &mut Readings) {}
     fn client_origin(&self) -> Option<ScreenPoint> {
@@ -181,8 +213,7 @@ impl InputReads for Calls {
     }
 }
 
-/// The test app's driver as the window's client; it asks for a real window to be shown at its
-/// first size (`win32`).
+/// The test app's driver as the window's client.
 pub(super) struct Client {
     pub(super) typist: Rc<RefCell<Typist>>,
     pub(super) record: Rc<Record>,
@@ -193,6 +224,9 @@ impl WindowClient for Client {
         if self.record.key_inside.take() {
             let answer = self.record.window().message(WM_KEYDOWN, VK_A, A_LPARAM);
             assert_eq!(answer, None, "to Windows: the client cannot take it");
+        }
+        if let Some(msg) = self.record.message_inside.take() {
+            assert_eq!(self.record.window().message(msg, 0, 0), None);
         }
         if let Some(asked) = self.record.from_inside.take() {
             let answered = self
@@ -264,6 +298,11 @@ impl WindowClient for Client {
         typist.fixture.driver.shell_input.store.leaves_field()
     }
 
+    fn accessibility_action(&mut self, _request: ActionRequest, _now_ns: i64) -> Answer {
+        self.typist.borrow_mut().focus_first();
+        Answer::new(NextWake::Unchanged, WindowAsk::Nothing)
+    }
+
     fn take_text_work(&mut self, moved: bool) -> TextWork {
         self.typist.borrow_mut().fixture.driver.text_work(moved)
     }
@@ -280,7 +319,7 @@ struct Rig {
     lines: Arc<std::sync::Mutex<Vec<String>>>,
 }
 
-/// A window of the test app with its first field of `kind`.
+/// The first field is of `kind`.
 fn rig(kind: InputKind, text: &str) -> Rig {
     let record = Rc::new(Record::default());
     let typist = Rc::new(RefCell::new(typist(config(kind), text)));
@@ -306,7 +345,7 @@ fn rig(kind: InputKind, text: &str) -> Rig {
 }
 
 impl Rig {
-    /// The app's own code moves the focus to the first field, then the window turns once.
+    /// The app focuses the first field, and the window runs one turn.
     fn focus_first(&self) {
         self.typist.borrow_mut().focus_first();
         self.window.deliver(WindowEvent::Wake);
@@ -317,7 +356,14 @@ impl Rig {
         self.window.deliver(WindowEvent::Wake);
     }
 
-    /// The key A pressed and its character typed, as Windows sends them; what each answered.
+    /// The window gets the keyboard's focus, or loses it.
+    fn keyboard(&self, comes: bool) {
+        let msg = if comes { WM_SETFOCUS } else { WM_KILLFOCUS };
+        let answer = self.window.message(msg, 0, 0);
+        assert_eq!(answer, None, "Windows' own steps run too");
+    }
+
+    /// Sends the key A and its character, and returns both answers.
     fn type_a(&self) -> (Option<isize>, Option<isize>) {
         let key = self.window.message(WM_KEYDOWN, VK_A, A_LPARAM);
         let typed = self.window.message(WM_CHAR, usize::from(b'a'), A_LPARAM);
@@ -328,7 +374,7 @@ impl Rig {
         self.typist.borrow_mut().first_text()
     }
 
-    /// The steps taken, but the notices.
+    /// The steps so far without the notices.
     fn calls(&self) -> Vec<Step> {
         let mut steps = self.record.take();
         steps.retain(|step| !matches!(step, Step::Notify(_)));
@@ -348,6 +394,125 @@ fn a_secret_field_detaches_the_document_manager() {
         "a",
         "typed as on a window with no text services"
     );
+}
+
+const SECRET_FOCUS: Step = Step::SetFocus(TsfFocus::Secret, true);
+const PLAIN_FOCUS: Step = Step::SetFocus(TsfFocus::Field { scope: 0 }, true);
+
+/// A window with the keyboard, whose app has the focus in a secret field.
+fn in_a_secret(revealed: bool) -> Rig {
+    let rig = rig(InputKind::Secret { revealed }, "");
+    rig.keyboard(true);
+    assert_eq!(rig.record.take(), [], "no field yet");
+    rig.focus_first();
+    assert_eq!(rig.record.take(), [Step::Method(false), SECRET_FOCUS]);
+    rig
+}
+
+#[test]
+fn a_secret_field_has_no_input_method() {
+    for revealed in [false, true] {
+        let rig = in_a_secret(revealed);
+        rig.type_a();
+        assert_eq!(rig.calls(), [], "taken once, and no key offered");
+        assert_eq!(rig.first_text(), "a", "typed by the keyboard's layout");
+        rig.focus_second();
+        assert_eq!(rig.record.take(), [Step::Method(true), PLAIN_FOCUS]);
+    }
+}
+
+/// A password tool focuses the field through UI Automation and sends its keys at once.
+#[test]
+fn a_secret_focused_by_a_screen_reader_loses_the_method_before_a_key() {
+    let rig = rig(InputKind::Secret { revealed: false }, "");
+    rig.keyboard(true);
+    rig.record.action.set(Some(ActionRequest {
+        action: Action::Focus,
+        target_tree: TreeId::ROOT,
+        target_node: NodeId(0),
+        data: None,
+    }));
+    let answer = rig.window.message(WM_ACCESSIBILITY_ACTION, 0, 0);
+    assert_eq!(answer, Some(0));
+    assert_eq!(rig.record.take(), [Step::Method(false), SECRET_FOCUS]);
+}
+
+#[test]
+fn a_field_that_turns_secret_loses_the_method() {
+    let rig = rig(InputKind::Text, "");
+    rig.keyboard(true);
+    rig.focus_first();
+    assert_eq!(rig.record.take(), [PLAIN_FOCUS]);
+    let secret = config(InputKind::Secret { revealed: false });
+    rig.typist.borrow_mut().set_first_config(secret);
+    rig.window.deliver(WindowEvent::Wake);
+    assert_eq!(rig.record.take(), [Step::Method(false), SECRET_FOCUS]);
+}
+
+/// As when the focused field is removed.
+#[test]
+fn without_a_field_the_method_is_back() {
+    let rig = in_a_secret(false);
+    rig.typist.borrow_mut().blur();
+    rig.window.deliver(WindowEvent::Wake);
+    let nothing = Step::SetFocus(TsfFocus::Nothing, true);
+    assert_eq!(rig.record.take(), [Step::Method(true), nothing]);
+}
+
+#[test]
+fn the_method_follows_the_keyboards_focus() {
+    let rig = in_a_secret(false);
+    rig.keyboard(false);
+    assert_eq!(rig.record.take(), [Step::Method(true)]);
+    rig.window.deliver(WindowEvent::Wake);
+    assert_eq!(rig.record.take(), [], "not while another window has it");
+    rig.keyboard(true);
+    assert_eq!(rig.record.take(), [Step::Method(false)], "before a key");
+}
+
+#[test]
+fn the_method_is_back_while_the_client_runs() {
+    let rig = in_a_secret(false);
+    rig.record.message_inside.set(Some(WM_KILLFOCUS));
+    rig.window.deliver(WindowEvent::Wake);
+    assert_eq!(rig.record.take(), [Step::Method(true)]);
+    rig.record.message_inside.set(Some(WM_SETFOCUS));
+    rig.window.deliver(WindowEvent::Wake);
+    assert_eq!(rig.record.take(), [Step::Method(false)], "once it returned");
+}
+
+#[test]
+fn a_refused_step_is_tried_again() {
+    let rig = in_a_secret(false);
+    rig.record.refuse_method.set(true);
+    rig.focus_second();
+    assert_eq!(rig.record.take(), [Step::Method(true), PLAIN_FOCUS]);
+    rig.record.refuse_method.set(false);
+    rig.window.deliver(WindowEvent::Wake);
+    assert_eq!(rig.record.take(), [Step::Method(true)]);
+    rig.window.deliver(WindowEvent::Wake);
+    assert_eq!(rig.record.take(), [], "given back once");
+}
+
+#[test]
+fn the_method_goes_without_the_text_services() {
+    let rig = rig(InputKind::Secret { revealed: false }, "");
+    rig.record.refuse_focus.set(true);
+    rig.keyboard(true);
+    rig.focus_first();
+    assert_eq!(rig.record.take(), [Step::Method(false), SECRET_FOCUS]);
+    rig.focus_second();
+    assert_eq!(rig.record.take(), [Step::Method(true), PLAIN_FOCUS]);
+}
+
+#[test]
+fn the_close_gives_the_method_back() {
+    let rig = in_a_secret(false);
+    rig.window.close();
+    let steps = [Step::Method(true), Step::End, Step::Destroy];
+    assert_eq!(rig.record.take(), steps);
+    rig.keyboard(false);
+    assert_eq!(rig.record.take(), [], "nothing left to do");
 }
 
 #[test]
@@ -472,8 +637,8 @@ fn a_focus_moved_by_a_store_call_offers_no_key() {
         rig.record.take(),
         [Step::SetFocus(TsfFocus::Field { scope: 0 }, true)]
     );
-    // A text service's edit makes the app move its focus into the secret field, as an Enter that
-    // goes to the next field does: the store's call ends with no turn of the window.
+    // A text service's edit makes the app move its focus, as an Enter that goes to the next field
+    // does. The store's call ends without a turn of the window.
     let (focus, secret) = {
         let typist = rig.typist.borrow();
         (typist.focus, typist.first.id)
@@ -531,7 +696,7 @@ fn a_key_inside_a_lock_after_a_move_is_not_offered() {
     let rig = rig(InputKind::Secret { revealed: false }, "");
     rig.focus_second();
     rig.record.take();
-    // A text service holds a lock, so the move cannot be told before the key comes.
+    // While the lock is held, the text services cannot be told of the new field.
     let granted = rig.typist.borrow_mut().store().locks.request(TS_LF_READ);
     assert!(matches!(granted, LockAnswer::Granted(_)));
     let (focus, secret) = {
@@ -601,7 +766,7 @@ fn a_refused_focus_offers_no_key() {
 fn the_store_reads_the_field_through_the_window() {
     let rig = rig(InputKind::Text, "hello");
     rig.focus_first();
-    // A lock as `RequestLock` grants it, with nothing of the app borrowed.
+    // Granted as `RequestLock` does it, with no borrow of the app.
     let granted = rig.typist.borrow_mut().store().locks.request(TS_LF_READ);
     assert!(matches!(granted, LockAnswer::Granted(_)));
     let read = rig.window.text_store(|core, store| {
@@ -647,7 +812,7 @@ fn a_panic_inside_the_store_returns_e_fail() {
 fn a_refused_timer_in_the_store_closes_after_the_call() {
     let rig = rig(InputKind::Text, "");
     rig.record.refuse_timer.set(true);
-    // A frame is wanted: the timer is cancelled for the tick, and Windows refuses.
+    // A frame is wanted, so the timer is cancelled, and Windows refuses that.
     assert!(rig.window.text_store(|_, _| ((), true)).is_some());
     assert_eq!(rig.record.take(), [Step::PostClose]);
     assert_eq!(rig.window.exit_code(), None);
